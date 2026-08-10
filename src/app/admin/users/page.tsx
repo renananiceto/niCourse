@@ -1,0 +1,129 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+type User = {
+  id: string;
+  name: string;
+  email: string;
+  status: "ACTIVE" | "BLOCKED";
+  planExpiresAt: string | null;
+  _count: {
+    lessonProgress: number;
+  };
+};
+
+export default function AdminUsersPage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      setError(null);
+      const res = await fetch("/api/admin/users");
+      if (!res.ok) {
+        throw new Error("Falha ao buscar alunos");
+      }
+      const data = await res.json();
+      setUsers(data);
+    } catch (error) {
+      console.error(error);
+      setError("Ocorreu um erro ao carregar os dados.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleStatus = async (id: string, currentStatus: "ACTIVE" | "BLOCKED") => {
+    const newStatus = currentStatus === "ACTIVE" ? "BLOCKED" : "ACTIVE";
+    try {
+      await fetch(`/api/admin/users/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus })
+      });
+      fetchUsers();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  return (
+    <div className="p-8">
+      <Card className="bg-zinc-900 border-zinc-800">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Gestão de Alunos</CardTitle>
+          <Link href="/admin/users/new">
+            <Button className="bg-indigo-600 hover:bg-indigo-700">
+              Novo Aluno
+            </Button>
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-zinc-500">Carregando...</div>
+          ) : error ? (
+            <div className="text-red-500">{error}</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="border-zinc-800 hover:bg-zinc-900/50">
+                  <TableHead className="text-zinc-400">Nome</TableHead>
+                  <TableHead className="text-zinc-400">Email</TableHead>
+                  <TableHead className="text-zinc-400">Status</TableHead>
+                  <TableHead className="text-zinc-400">Progresso (Aulas Concluídas)</TableHead>
+                  <TableHead className="text-zinc-400">Expiração</TableHead>
+                  <TableHead className="text-zinc-400 text-right">Ação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => (
+                  <TableRow key={user.id} className="border-zinc-800 hover:bg-zinc-900">
+                    <TableCell className="font-medium text-zinc-200">{user.name}</TableCell>
+                    <TableCell className="text-zinc-400">{user.email}</TableCell>
+                    <TableCell>
+                      <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"}>
+                        {user.status === "ACTIVE" ? "Ativo" : "Bloqueado"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-zinc-400 font-medium">
+                      {user._count?.lessonProgress || 0} aulas
+                    </TableCell>
+                    <TableCell className="text-zinc-400">
+                      {user.planExpiresAt ? new Date(user.planExpiresAt).toLocaleDateString('pt-BR') : 'Vitalício'}
+                    </TableCell>
+                    <TableCell className="text-right flex items-center justify-end gap-2">
+                      <Link href={`/admin/users/${user.id}`}>
+                        <Button variant="outline" size="sm" className="text-zinc-300 hover:text-white border-zinc-700">
+                          Ver Perfil
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleStatus(user.id, user.status)}
+                        className={user.status === "ACTIVE" ? "border-red-500/20 text-red-500 hover:bg-red-500/10" : "border-emerald-500/20 text-emerald-500 hover:bg-emerald-500/10"}
+                      >
+                        {user.status === "ACTIVE" ? "Bloquear" : "Desbloquear"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
