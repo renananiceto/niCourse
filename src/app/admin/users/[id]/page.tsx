@@ -7,11 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 export default function AdminUserProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [updatingPlan, setUpdatingPlan] = useState(false);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -46,6 +48,13 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
 
   return (
     <div className="p-8 max-w-7xl mx-auto w-full space-y-8 pb-24">
+      <LoadingModal
+        open={updatingPlan}
+        status="loading"
+        title="Atualizando plano do aluno..."
+        description="Salvando a nova vigência de acesso na plataforma."
+        stepText="Processando alteração"
+      />
       {/* Header */}
       <div>
         <Link 
@@ -129,6 +138,7 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
                     : "Deseja tornar o acesso deste aluno vitalício?");
                   if (!confirmed) return;
                   
+                  setUpdatingPlan(true);
                   try {
                     const res = await fetch(`/api/admin/users/${id}/plan`, {
                       method: "PATCH",
@@ -137,9 +147,12 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
                     });
                     if (res.ok) {
                       window.location.reload();
+                    } else {
+                      setUpdatingPlan(false);
                     }
                   } catch (e) {
                     console.error(e);
+                    setUpdatingPlan(false);
                   }
                 }}
                 className="text-xs w-full text-center py-1.5 px-2 bg-zinc-950 border border-zinc-800 rounded-md text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 export default function NewCoursePage() {
   const router = useRouter();
@@ -43,6 +44,13 @@ export default function NewCoursePage() {
 
   return (
     <div className="p-8 max-w-3xl mx-auto w-full">
+      <LoadingModal
+        open={loading}
+        status="loading"
+        title="Criando novo curso..."
+        description="Estamos registrando o curso e preparando o editor de módulos."
+        stepText="Salvando no banco de dados"
+      />
       <div className="mb-8">
         <Link 
           href="/admin/courses"

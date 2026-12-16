@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 export default function NewUserPage() {
   const router = useRouter();
@@ -64,6 +65,13 @@ export default function NewUserPage() {
 
   return (
     <div className="p-8 max-w-2xl mx-auto w-full">
+      <LoadingModal
+        open={loading}
+        status="loading"
+        title="Criando acesso do aluno..."
+        description="Gerando senha segura e configurando o plano de acesso."
+        stepText="Cadastrando aluno"
+      />
       <div className="mb-8">
         <Link 
           href="/admin/users"

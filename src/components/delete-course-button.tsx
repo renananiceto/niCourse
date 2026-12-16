@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 import {
   Dialog,
@@ -45,6 +46,14 @@ export function DeleteCourseButton({ courseId, courseTitle }: { courseId: string
   };
 
   return (
+    <>
+    <LoadingModal
+      open={isDeleting}
+      status="loading"
+      title="Excluindo curso..."
+      description={`Removendo "${courseTitle}" e todos os seus módulos e aulas.`}
+      stepText="Atualizando banco de dados"
+    />
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger 
         render={
@@ -84,5 +93,6 @@ export function DeleteCourseButton({ courseId, courseTitle }: { courseId: string
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

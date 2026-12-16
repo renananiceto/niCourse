@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 export default function StudentSettingsPage() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -61,6 +62,13 @@ export default function StudentSettingsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
+      <LoadingModal
+        open={loading}
+        status="loading"
+        title="Atualizando sua senha..."
+        description="Validando sua senha atual e criptografando a nova senha."
+        stepText="Salvando configurações"
+      />
       <div className="mb-8">
         <Link 
           href="/student"

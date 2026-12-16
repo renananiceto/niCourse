@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 type Option = {
   text: string;
@@ -192,6 +193,13 @@ export default function ExerciseBuilderPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="p-8 max-w-4xl mx-auto w-full">
+      <LoadingModal
+        open={saving}
+        status="loading"
+        title="Salvando exercícios..."
+        description="Estamos registrando todas as questões e alternativas da aula."
+        stepText="Gravando questionário"
+      />
       <div className="flex items-center justify-between mb-8">
         <div>
           <Link 

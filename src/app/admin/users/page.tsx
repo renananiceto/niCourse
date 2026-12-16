@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 type User = {
   id: string;
@@ -21,6 +22,7 @@ type User = {
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,20 +48,30 @@ export default function AdminUsersPage() {
 
   const toggleStatus = async (id: string, currentStatus: "ACTIVE" | "BLOCKED") => {
     const newStatus = currentStatus === "ACTIVE" ? "BLOCKED" : "ACTIVE";
+    setUpdatingStatus(true);
     try {
       await fetch(`/api/admin/users/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus })
       });
-      fetchUsers();
+      await fetchUsers();
     } catch (error) {
       console.error(error);
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
   return (
     <div className="p-8">
+      <LoadingModal
+        open={updatingStatus}
+        status="loading"
+        title="Atualizando status do aluno..."
+        description="Aplicando a alteração de acesso no sistema."
+        stepText="Salvando alterações"
+      />
       <Card className="bg-zinc-900 border-zinc-800">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Gestão de Alunos</CardTitle>

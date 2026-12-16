@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 type StudentQuizProps = {
   quiz: any;
@@ -99,6 +100,13 @@ export function StudentQuiz({ quiz, previousAttempt, onAttemptSaved }: StudentQu
 
   return (
     <div className="mt-8">
+      <LoadingModal
+        open={loading}
+        status="loading"
+        title="Corrigindo suas respostas..."
+        description="Estamos avaliando o exercício e registrando sua pontuação."
+        stepText="Calculando nota"
+      />
       <div className="mb-6">
         <h3 className="text-2xl font-bold text-white mb-2">{quiz.title}</h3>
         <p className="text-zinc-400">Responda aos exercícios abaixo para validar seu aprendizado. (Nota mínima: {quiz.minScore})</p>

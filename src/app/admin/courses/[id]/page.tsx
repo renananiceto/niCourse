@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LoadingModal } from "@/components/ui/loading-modal";
 
 export default function CourseEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
   
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   
   // State for new module
   const [isAddingModule, setIsAddingModule] = useState(false);
@@ -55,6 +57,7 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
 
   const handleUpdateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionMessage("Salvando alterações do curso...");
     try {
       const res = await fetch(`/api/courses/${id}`, {
         method: "PATCH",
@@ -69,23 +72,29 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
       }
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
   const handleDeleteModule = async (moduleId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!confirm("Tem certeza que deseja excluir este módulo e todas as suas aulas?")) return;
+    setActionMessage("Excluindo módulo...");
     try {
       await fetch(`/api/modules/${moduleId}`, { method: "DELETE" });
-      fetchCourse();
+      await fetchCourse();
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newModuleTitle) return;
+    setActionMessage("Adicionando novo módulo...");
     try {
       const res = await fetch("/api/modules", {
         method: "POST",
@@ -95,16 +104,19 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
       if (res.ok) {
         setNewModuleTitle("");
         setIsAddingModule(false);
-        fetchCourse();
+        await fetchCourse();
       }
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
   const handleAddLesson = async (e: React.FormEvent, moduleId: string) => {
     e.preventDefault();
     if (!newLessonData.title || !newLessonData.youtubeUrl) return;
+    setActionMessage("Adicionando nova aula...");
     try {
       const res = await fetch("/api/lessons", {
         method: "POST",
@@ -114,10 +126,12 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
       if (res.ok) {
         setAddingLessonToModule(null);
         setNewLessonData({ title: "", youtubeUrl: "", duration: "" });
-        fetchCourse();
+        await fetchCourse();
       }
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
@@ -132,6 +146,7 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
 
   const handleUpdateLesson = async (e: React.FormEvent, lessonId: string) => {
     e.preventDefault();
+    setActionMessage("Salvando alterações da aula...");
     try {
       const res = await fetch(`/api/lessons/${lessonId}`, {
         method: "PATCH",
@@ -144,20 +159,25 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
       });
       if (res.ok) {
         setEditingLessonId(null);
-        fetchCourse();
+        await fetchCourse();
       }
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
   const handleDeleteLesson = async (lessonId: string) => {
     if (!confirm("Tem certeza que deseja excluir esta aula?")) return;
+    setActionMessage("Excluindo aula...");
     try {
       await fetch(`/api/lessons/${lessonId}`, { method: "DELETE" });
-      fetchCourse();
+      await fetchCourse();
     } catch (error) {
       console.error(error);
+    } finally {
+      setActionMessage(null);
     }
   };
 
@@ -178,6 +198,13 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="p-8 max-w-5xl mx-auto w-full pb-24">
+      <LoadingModal
+        open={Boolean(actionMessage)}
+        status="loading"
+        title={actionMessage || "Processando..."}
+        description="Aguarde enquanto sincronizamos as alterações do curso."
+        stepText="Atualizando conteúdo"
+      />
       <div className="mb-8">
         <Link 
           href="/admin/courses"
