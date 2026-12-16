@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function StudentSettingsPage() {
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   
@@ -18,8 +19,12 @@ export default function StudentSettingsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 6) {
-      setError("A nova senha deve ter no mínimo 6 caracteres.");
+    if (!currentPassword) {
+      setError("Informe sua senha atual.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("A nova senha deve ter no mínimo 8 caracteres.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -35,7 +40,7 @@ export default function StudentSettingsPage() {
       const res = await fetch("/api/student/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPassword }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
 
       if (!res.ok) {
@@ -44,6 +49,7 @@ export default function StudentSettingsPage() {
       }
 
       setSuccess(true);
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
@@ -93,13 +99,26 @@ export default function StudentSettingsPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
+              <Label className="text-zinc-300">Senha Atual</Label>
+              <Input 
+                type="password"
+                placeholder="Digite sua senha atual" 
+                value={currentPassword}
+                onChange={e => setCurrentPassword(e.target.value)}
+                className="bg-zinc-950 border-zinc-800 text-white"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label className="text-zinc-300">Nova Senha</Label>
               <Input 
                 type="password"
-                placeholder="Mínimo 6 caracteres" 
+                placeholder="Mínimo 8 caracteres" 
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 className="bg-zinc-950 border-zinc-800 text-white"
+                required
               />
             </div>
             

@@ -15,11 +15,24 @@ export async function PATCH(
     const { id } = await params;
     const { isLifetime, customDate } = await req.json();
 
-    let planExpiresAt = null;
+    const targetUser = await db.user.findUnique({
+      where: { id },
+      select: { id: true, role: true },
+    });
+
+    if (!targetUser || targetUser.role !== "STUDENT") {
+      return new NextResponse("Student not found", { status: 404 });
+    }
+
+    let planExpiresAt: Date | null = null;
 
     if (!isLifetime) {
       if (customDate) {
-        planExpiresAt = new Date(customDate);
+        const parsed = new Date(customDate);
+        if (Number.isNaN(parsed.getTime())) {
+          return new NextResponse("Invalid date", { status: 400 });
+        }
+        planExpiresAt = parsed;
       } else {
         // Default to +30 days if they just uncheck lifetime without a specific date
         const date = new Date();
@@ -30,7 +43,16 @@ export async function PATCH(
 
     const updatedUser = await db.user.update({
       where: { id },
-      data: { planExpiresAt }
+      data: { planExpiresAt },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        planExpiresAt: true,
+        updatedAt: true,
+      },
     });
 
     return NextResponse.json(updatedUser);

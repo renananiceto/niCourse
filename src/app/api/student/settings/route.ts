@@ -1,25 +1,41 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { requireActiveStudent } from "@/lib/auth-guards";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(req: Request) {
   try {
-    const session = await auth();
-    if (!session?.user || session.user.role !== "STUDENT") {
+    const { error, user } = await requireActiveStudent();
+    if (error || !user) return error;
+
+    const { currentPassword, newPassword } = await req.json();
+
+    if (!currentPassword || typeof currentPassword !== "string") {
+      return new NextResponse("Informe sua senha atual", { status: 400 });
+    }
+
+    if (!newPassword || typeof newPassword !== "string" || newPassword.length < 8) {
+      return new NextResponse("A nova senha deve ter no mínimo 8 caracteres", { status: 400 });
+    }
+
+    const dbUser = await db.user.findUnique({
+      where: { id: user.id },
+      select: { password: true },
+    });
+
+    if (!dbUser?.password) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { newPassword } = await req.json();
-
-    if (!newPassword || newPassword.length < 6) {
-      return new NextResponse("Senha deve ter no mínimo 6 caracteres", { status: 400 });
+    const validCurrent = await bcrypt.compare(currentPassword, dbUser.password);
+    if (!validCurrent) {
+      return new NextResponse("Senha atual incorreta", { status: 400 });
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
 
     await db.user.update({
-      where: { id: session.user.id },
+      where: { id: user.id },
       data: { password: hashedPassword }
     });
 

@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { requireActiveStudent } from "@/lib/auth-guards";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth();
-    if (!session?.user || session.user.role !== "STUDENT") {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    const { error, user } = await requireActiveStudent();
+    if (error || !user) return error;
 
     const { id: quizId } = await params;
     const { answers } = await req.json(); // { [questionId]: optionId }
@@ -58,7 +56,7 @@ export async function POST(
     const attempt = await db.quizAttempt.upsert({
       where: {
         userId_quizId: {
-          userId: session.user.id,
+          userId: user.id,
           quizId: quiz.id
         }
       },
@@ -68,7 +66,7 @@ export async function POST(
         createdAt: new Date()
       },
       create: {
-        userId: session.user.id,
+        userId: user.id,
         quizId: quiz.id,
         score,
         passed

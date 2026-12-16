@@ -1,26 +1,24 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { requireActiveStudent } from "@/lib/auth-guards";
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-    if (!session?.user || session.user.role !== "STUDENT") {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    const { error, user } = await requireActiveStudent();
+    if (error || !user) return error;
 
     const body = await req.json();
     const { lessonId, isCompleted } = body;
 
-    if (!lessonId) {
-      return new NextResponse("lessonId is required", { status: 400 });
+    if (!lessonId || typeof lessonId !== "string" || typeof isCompleted !== "boolean") {
+      return new NextResponse("lessonId and isCompleted are required", { status: 400 });
     }
 
     // Upsert the progress record
     const progress = await db.lessonProgress.upsert({
       where: {
         userId_lessonId: {
-          userId: session.user.id,
+          userId: user.id,
           lessonId: lessonId
         }
       },
@@ -28,7 +26,7 @@ export async function POST(req: Request) {
         completed: isCompleted
       },
       create: {
-        userId: session.user.id,
+        userId: user.id,
         lessonId: lessonId,
         completed: isCompleted
       }

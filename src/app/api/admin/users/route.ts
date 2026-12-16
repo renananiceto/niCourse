@@ -37,7 +37,18 @@ export async function GET(req: Request) {
   }
 }
 
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
+
+function generateSecurePassword(length = 10): string {
+  const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(length);
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += charset[bytes[i] % charset.length];
+  }
+  return result;
+}
 
 export async function POST(req: Request) {
   try {
@@ -48,21 +59,27 @@ export async function POST(req: Request) {
 
     const { name, email, isLifetime } = await req.json();
 
-    if (!name || !email) {
+    if (!name || !email || typeof name !== "string" || typeof email !== "string") {
       return new NextResponse("Missing fields", { status: 400 });
     }
 
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return new NextResponse("Invalid name or email", { status: 400 });
+    }
+
     const existingUser = await db.user.findUnique({
-      where: { email }
+      where: { email: normalizedEmail }
     });
 
     if (existingUser) {
       return new NextResponse("Email already exists", { status: 400 });
     }
 
-    // Generate random 6 character password
-    const rawPassword = Math.random().toString(36).slice(-6).toUpperCase();
-    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+    const rawPassword = generateSecurePassword(10);
+    const hashedPassword = await bcrypt.hash(rawPassword, 12);
 
     // Calculate expiration (+30 days if not lifetime)
     let planExpiresAt = null;
@@ -74,11 +91,20 @@ export async function POST(req: Request) {
 
     const user = await db.user.create({
       data: {
-        name,
-        email,
+        name: normalizedName,
+        email: normalizedEmail,
         password: hashedPassword,
         role: "STUDENT",
         planExpiresAt
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        planExpiresAt: true,
+        createdAt: true,
       }
     });
 

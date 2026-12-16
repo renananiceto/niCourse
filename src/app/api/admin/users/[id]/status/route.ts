@@ -20,12 +20,22 @@ export async function PATCH(
       return new NextResponse("Invalid status", { status: 400 });
     }
 
-    const user = await db.user.update({
+    const targetUser = await db.user.findUnique({
       where: { id: resolvedParams.id },
-      data: { status }
+      select: { id: true, role: true },
     });
 
-    return NextResponse.json({ id: user.id, status: user.status });
+    if (!targetUser || targetUser.role !== 'STUDENT') {
+      return new NextResponse("Student not found", { status: 404 });
+    }
+
+    const user = await db.user.update({
+      where: { id: resolvedParams.id },
+      data: { status },
+      select: { id: true, status: true },
+    });
+
+    return NextResponse.json(user);
   } catch (error) {
     console.error("[ADMIN_USERS_STATUS_PATCH]", error);
     return new NextResponse("Internal Error", { status: 500 });

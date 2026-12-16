@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { requireActiveStudent } from "@/lib/auth-guards";
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth();
-    if (!session?.user || session.user.role !== "STUDENT") {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    const { error, user } = await requireActiveStudent();
+    if (error || !user) return error;
 
     const { id } = await params;
 
@@ -66,13 +64,13 @@ export async function GET(
 
     const progress = await db.lessonProgress.findMany({
       where: {
-        userId: session.user.id,
+        userId: user.id,
       }
     });
 
     const quizAttempts = await db.quizAttempt.findMany({
       where: {
-        userId: session.user.id,
+        userId: user.id,
       }
     });
 

@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { auth } from '@/auth';
+import { requireActiveStudent } from '@/lib/auth-guards';
 
 export async function GET(req: Request) {
   try {
-    const session = await auth();
-    
-    if (!session || session.user.role !== 'STUDENT') {
-      return new NextResponse("Unauthorized", { status: 403 });
-    }
+    const { error, user } = await requireActiveStudent();
+    if (error || !user) return error;
 
     const courses = await db.course.findMany({
       include: {
@@ -25,7 +22,7 @@ export async function GET(req: Request) {
     });
 
     const progress = await db.lessonProgress.findMany({
-      where: { userId: session.user.id }
+      where: { userId: user.id }
     });
     const completedLessonIds = new Set(progress.filter(p => p.completed).map(p => p.lessonId));
 
