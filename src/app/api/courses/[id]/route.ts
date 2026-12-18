@@ -56,15 +56,23 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const values = await req.json();
+    const { title, description } = await req.json();
+
+    const updateData: { title?: string; description?: string | null } = {};
+    if (typeof title === "string" && title.trim()) {
+      updateData.title = title.trim();
+    }
+    if (typeof description === "string") {
+      updateData.description = description;
+    } else if (description === null) {
+      updateData.description = null;
+    }
 
     const course = await db.course.update({
       where: {
         id,
       },
-      data: {
-        ...values,
-      }
+      data: updateData,
     });
 
     return NextResponse.json(course);

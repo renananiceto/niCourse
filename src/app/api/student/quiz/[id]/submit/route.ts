@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireActiveStudent } from "@/lib/auth-guards";
+import { requireActiveStudent, getStudentCourseFilter } from "@/lib/auth-guards";
 
 export async function POST(
   req: Request,
@@ -17,9 +17,16 @@ export async function POST(
       return new NextResponse("Invalid payload", { status: 400 });
     }
 
-    // Fetch quiz with correct answers
-    const quiz = await db.quiz.findUnique({
-      where: { id: quizId },
+    // Fetch quiz with correct answers ONLY if student has access to its course
+    const quiz = await db.quiz.findFirst({
+      where: {
+        id: quizId,
+        lesson: {
+          module: {
+            course: getStudentCourseFilter(user),
+          },
+        },
+      },
       include: {
         questions: {
           include: {

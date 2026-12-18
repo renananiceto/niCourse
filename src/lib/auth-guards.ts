@@ -47,3 +47,19 @@ export async function requireActiveStudent() {
 
   return { error: null, user };
 }
+
+export function getStudentCourseFilter(user: { id: string; companyId: string | null }) {
+  return user.companyId
+    ? {
+        OR: [
+          { companies: { some: { id: user.companyId } } },
+          { enrolledUsers: { some: { id: user.id } } },
+        ],
+      }
+    : {
+        OR: [
+          { enrolledUsers: { some: { id: user.id } } },
+          { allowGeneralAccess: true },
+        ],
+      };
+}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { requireActiveStudent } from '@/lib/auth-guards';
+import { requireActiveStudent, getStudentCourseFilter } from '@/lib/auth-guards';
 
 export async function POST(
   req: Request,
@@ -15,6 +15,20 @@ export async function POST(
 
     if (typeof completed !== 'boolean') {
       return new NextResponse("Invalid payload", { status: 400 });
+    }
+
+    const allowedLesson = await db.lesson.findFirst({
+      where: {
+        id: resolvedParams.id,
+        module: {
+          course: getStudentCourseFilter(user),
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!allowedLesson) {
+      return new NextResponse("Forbidden", { status: 403 });
     }
 
     const progress = await db.lessonProgress.upsert({

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireActiveStudent } from "@/lib/auth-guards";
+import { requireActiveStudent, getStudentCourseFilter } from "@/lib/auth-guards";
 
 export async function POST(req: Request) {
   try {
@@ -12,6 +12,20 @@ export async function POST(req: Request) {
 
     if (!lessonId || typeof lessonId !== "string" || typeof isCompleted !== "boolean") {
       return new NextResponse("lessonId and isCompleted are required", { status: 400 });
+    }
+
+    const allowedLesson = await db.lesson.findFirst({
+      where: {
+        id: lessonId,
+        module: {
+          course: getStudentCourseFilter(user),
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!allowedLesson) {
+      return new NextResponse("Forbidden", { status: 403 });
     }
 
     // Upsert the progress record

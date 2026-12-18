@@ -8,8 +8,8 @@ export async function GET(
 ) {
   try {
     const session = await auth();
-    if (!session?.user) {
-      return new NextResponse("Unauthorized", { status: 401 });
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return new NextResponse("Unauthorized", { status: 403 });
     }
 
     const { id } = await params;
