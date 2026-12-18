@@ -11,7 +11,7 @@ export default async function AdminDashboard() {
     <div className="p-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Dashboard Admin</h1>
-        <p className="text-zinc-400">Visão geral do desempenho da plataforma LMS.</p>
+        <p className="text-zinc-400">Visão geral do desempenho da plataforma niCourse.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

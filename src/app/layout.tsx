@@ -7,8 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "LMS Platform",
-  description: "Plataforma de cursos online",
+  title: "niCourse — Online Learning",
+  description: "Plataforma de cursos online niCourse",
 };
 
 export default function RootLayout({

@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Loader2, LockKeyhole } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingModal, type LoadingModalStatus } from "@/components/ui/loading-modal";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -113,11 +114,11 @@ export default function LoginPage() {
       />
 
       <Card className="w-full max-w-md bg-zinc-900 text-zinc-100 border-zinc-800 shadow-2xl">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/10 ring-1 ring-indigo-500/30 text-indigo-400">
-            <LockKeyhole className="h-6 w-6" />
+        <CardHeader className="space-y-2 text-center">
+          <div className="mx-auto mb-2 flex justify-center">
+            <BrandLogo size="lg" showSubtitle />
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Login no LMS</CardTitle>
+          <CardTitle className="text-xl font-bold tracking-tight">Acesse sua conta</CardTitle>
           <CardDescription className="text-zinc-400">
             Digite seu e-mail e senha para acessar a plataforma.
           </CardDescription>

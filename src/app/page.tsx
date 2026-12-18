@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { BookOpen, MonitorPlay, ShieldCheck, Zap } from "lucide-react";
+import { MonitorPlay, ShieldCheck, Zap } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-zinc-950 text-zinc-50 font-sans selection:bg-indigo-500/30">
       <header className="sticky top-0 z-50 w-full border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-xl supports-[backdrop-filter]:bg-zinc-950/60">
         <div className="container mx-auto px-3 sm:px-4 flex h-14 sm:h-16 items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-1.5 sm:gap-2 font-bold text-base sm:text-xl text-indigo-400 whitespace-nowrap shrink-0">
-            <BookOpen className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
-            <span>LMS Platform</span>
+          <Link href="/" className="shrink-0">
+            <BrandLogo size="sm" />
           </Link>
           <nav className="flex items-center gap-2.5 sm:gap-4 shrink-0">
             <Link href="/login" className="text-xs sm:text-sm font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap">
@@ -86,7 +85,7 @@ export default function Home() {
       </main>
       
       <footer className="w-full py-8 border-t border-zinc-800 bg-zinc-950 text-center">
-        <p className="text-sm text-zinc-500">&copy; {new Date().getFullYear()} LMS Platform. Todos os direitos reservados.</p>
+        <p className="text-sm text-zinc-500">&copy; {new Date().getFullYear()} niCourse. Todos os direitos reservados.</p>
       </footer>
     </div>
   );

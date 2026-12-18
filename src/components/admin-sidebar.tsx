@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Users, BookOpen, Building2, LogOut, ShieldAlert, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, BookOpen, Building2, LogOut, Menu, X } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function AdminSidebar({ userName }: { userName: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -48,9 +49,8 @@ export function AdminSidebar({ userName }: { userName: string }) {
     <>
       {/* Mobile Top Bar */}
       <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-zinc-800 bg-zinc-950/90 backdrop-blur px-4">
-        <Link href="/admin" className="flex items-center gap-2 text-indigo-500">
-          <ShieldAlert className="h-5 w-5" />
-          <span className="font-bold text-base">Admin LMS</span>
+        <Link href="/admin" className="shrink-0">
+          <BrandLogo size="sm" badge="Admin" />
         </Link>
         <button
           type="button"
@@ -81,9 +81,10 @@ export function AdminSidebar({ userName }: { userName: string }) {
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 border-r border-zinc-800 bg-zinc-950 flex-col h-screen sticky top-0">
-        <div className="p-6 border-b border-zinc-800 flex items-center gap-2 text-indigo-500">
-          <ShieldAlert className="h-6 w-6" />
-          <span className="font-bold text-lg">Admin LMS</span>
+        <div className="p-6 border-b border-zinc-800 flex items-center">
+          <Link href="/admin">
+            <BrandLogo size="sm" badge="Admin" />
+          </Link>
         </div>
 
         <nav className="flex-1 py-6 px-4 flex flex-col gap-2">{navLinks}</nav>
