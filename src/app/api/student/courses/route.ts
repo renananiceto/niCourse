@@ -9,7 +9,7 @@ export async function GET(req: Request) {
 
     const courseFilter = user.companyId
       ? { companies: { some: { id: user.companyId } } }
-      : { companies: { none: {} } };
+      : { allowGeneralAccess: true };
 
     const courses = await db.course.findMany({
       where: courseFilter,

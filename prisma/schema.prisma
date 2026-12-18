@@ -44,13 +44,14 @@ model User {
 }
 
 model Course {
-  id          String    @id @default(cuid())
-  title       String
-  description String?
-  modules     Module[]
-  companies   Company[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  title              String
+  description        String?
+  allowGeneralAccess Boolean   @default(true)
+  modules            Module[]
+  companies          Company[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 model Module {

@@ -16,7 +16,7 @@ export async function GET(
 
     const accessFilter = user.companyId
       ? { companies: { some: { id: user.companyId } } }
-      : { companies: { none: {} } };
+      : { allowGeneralAccess: true };
 
     // Fetch the course with its modules and lessons (strictly scoped to student's company)
     const course = await db.course.findFirst({

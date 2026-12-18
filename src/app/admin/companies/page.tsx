@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, Plus, Pencil, Trash2, Users, BookOpen, X, Check } from "lucide-react";
+import { Building2, Plus, Pencil, Trash2, Users, BookOpen, X, Check, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,12 @@ type CompanyItem = {
 export default function AdminCompaniesPage() {
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [courses, setCourses] = useState<CourseOption[]>([]);
+  const [generalAccess, setGeneralAccess] = useState<{ userCount: number; courses: CourseOption[] }>({
+    userCount: 0,
+    courses: [],
+  });
+  const [editingGeneral, setEditingGeneral] = useState(false);
+  const [editGeneralCourseIds, setEditGeneralCourseIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Create form state
@@ -43,9 +49,10 @@ export default function AdminCompaniesPage() {
 
   const loadData = async () => {
     try {
-      const [compRes, coursesRes] = await Promise.all([
+      const [compRes, coursesRes, generalRes] = await Promise.all([
         fetch("/api/admin/companies"),
         fetch("/api/courses"),
+        fetch("/api/admin/companies/general"),
       ]);
       if (compRes.ok) {
         setCompanies(await compRes.json());
@@ -53,6 +60,9 @@ export default function AdminCompaniesPage() {
       if (coursesRes.ok) {
         const allCourses = await coursesRes.json();
         setCourses(allCourses.map((c: any) => ({ id: c.id, title: c.title })));
+      }
+      if (generalRes.ok) {
+        setGeneralAccess(await generalRes.json());
       }
     } catch (error) {
       console.error(error);
@@ -143,6 +153,37 @@ export default function AdminCompaniesPage() {
     } catch (error) {
       console.error(error);
       toast.error("Erro ao atualizar empresa.");
+    } finally {
+      setActionMessage(null);
+    }
+  };
+
+  const openEditGeneralModal = () => {
+    setEditGeneralCourseIds(generalAccess.courses.map((c) => c.id));
+    setEditingGeneral(true);
+  };
+
+  const handleSaveGeneral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionMessage("Salvando cursos para alunos sem empresa...");
+    try {
+      const res = await fetch("/api/admin/companies/general", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseIds: editGeneralCourseIds }),
+      });
+
+      if (!res.ok) {
+        toast.error("Erro ao atualizar cursos gerais.");
+        return;
+      }
+
+      setGeneralAccess(await res.json());
+      toast.success("Cursos para alunos sem empresa atualizados!");
+      setEditingGeneral(false);
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao atualizar cursos gerais.");
     } finally {
       setActionMessage(null);
     }
@@ -262,6 +303,63 @@ export default function AdminCompaniesPage() {
         </CardContent>
       </Card>
 
+      {/* General Access (Students without a Company) */}
+      <Card className="bg-zinc-900 border-indigo-500/30">
+        <CardHeader className="pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg text-zinc-100 flex items-center gap-2">
+                <Globe className="h-5 w-5 text-cyan-400" />
+                Alunos sem Empresa (Acesso Geral)
+              </CardTitle>
+              <CardDescription className="text-zinc-400 mt-1">
+                Escolha exatamente quais cursos os alunos que não pertencem a nenhuma empresa podem assistir.
+              </CardDescription>
+              <div className="flex items-center gap-4 text-xs text-zinc-400 mt-2">
+                <span className="flex items-center gap-1">
+                  <Users className="h-3.5 w-3.5 text-cyan-400" />
+                  {generalAccess.userCount} aluno(s) sem empresa
+                </span>
+                <span className="flex items-center gap-1">
+                  <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
+                  {generalAccess.courses.length} curso(s) liberado(s)
+                </span>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={openEditGeneralModal}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white w-full sm:w-auto shrink-0"
+            >
+              <Pencil className="h-3.5 w-3.5 mr-1.5" />
+              Selecionar Cursos
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">
+            Cursos liberados para alunos sem empresa
+          </p>
+          {generalAccess.courses.length === 0 ? (
+            <p className="text-xs text-zinc-500 italic">
+              Nenhum curso liberado — alunos sem empresa não verão nenhum curso.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {generalAccess.courses.map((c) => (
+                <Badge
+                  key={c.id}
+                  variant="secondary"
+                  className="bg-zinc-950 border border-zinc-800 text-zinc-300 font-normal"
+                >
+                  {c.title}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Companies List */}
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-zinc-100">
@@ -344,6 +442,87 @@ export default function AdminCompaniesPage() {
           </div>
         )}
       </div>
+
+      {/* Edit General Access Modal */}
+      {editingGeneral && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 backdrop-blur-md p-4"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <div>
+                <h3 className="text-lg font-bold text-zinc-100">Alunos sem Empresa (Acesso Geral)</h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Marque os cursos que alunos sem empresa podem assistir.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingGeneral(false)}
+                className="text-zinc-400 hover:text-white p-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveGeneral} className="space-y-5">
+              <div className="space-y-2">
+                <Label className="text-zinc-300">Cursos Liberados</Label>
+                {courses.length === 0 ? (
+                  <p className="text-xs text-zinc-500">Nenhum curso cadastrado ainda.</p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                    {courses.map((course) => {
+                      const selected = editGeneralCourseIds.includes(course.id);
+                      return (
+                        <button
+                          type="button"
+                          key={course.id}
+                          onClick={() =>
+                            toggleCourseInList(course.id, editGeneralCourseIds, setEditGeneralCourseIds)
+                          }
+                          className={`w-full flex items-center gap-2.5 p-3 rounded-lg border text-left text-sm transition-all ${
+                            selected
+                              ? "bg-indigo-600/15 border-indigo-500 text-indigo-200"
+                              : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                          }`}
+                        >
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              selected
+                                ? "bg-indigo-600 border-indigo-500 text-white"
+                                : "border-zinc-600"
+                            }`}
+                          >
+                            {selected && <Check className="h-3 w-3" />}
+                          </span>
+                          <span className="truncate">{course.title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-zinc-800">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingGeneral(false)}
+                  className="border-zinc-700 text-zinc-300"
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                  Salvar Seleção
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Edit Company Modal */}
       {editingCompany && (
