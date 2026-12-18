@@ -6,6 +6,7 @@ import { ArrowLeft, PlayCircle, CheckCircle, Circle, ChevronDown, ChevronUp, Fil
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StudentQuiz } from "@/components/student-quiz";
+import { CustomYouTubePlayer } from "@/components/custom-youtube-player";
 
 export default function StudentCoursePlayer({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -137,37 +138,6 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
     }
   };
 
-  // Helper to convert standard youtube urls to embed urls with full player controls
-  const getEmbedUrl = (url: string) => {
-    if (!url) return "";
-    let videoId = "";
-    try {
-      // Handle youtu.be/ID
-      if (url.includes("youtu.be/")) {
-        videoId = url.split("youtu.be/")[1]?.split(/[?&]/)[0] || "";
-      }
-      // Handle youtube.com/watch?v=ID
-      else if (url.includes("watch?v=")) {
-        videoId = new URL(url).searchParams.get("v") || "";
-      }
-      // Handle youtube.com/shorts/ID
-      else if (url.includes("/shorts/")) {
-        videoId = url.split("/shorts/")[1]?.split(/[?&]/)[0] || "";
-      }
-      // Handle youtube.com/embed/ID
-      else if (url.includes("embed/")) {
-        videoId = url.split("embed/")[1]?.split(/[?&]/)[0] || "";
-      }
-
-      if (videoId) {
-        return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&controls=1&fs=1&iv_load_policy=3&playsinline=1`;
-      }
-      return url; // fallback
-    } catch {
-      return url;
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-zinc-950 min-h-[calc(100dvh-4rem)]">
@@ -220,15 +190,10 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                   />
                 </div>
               ) : (
-                <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-zinc-800 mb-5 sm:mb-6 relative">
-                  <iframe
-                    src={getEmbedUrl(activeLesson.youtubeUrl)}
-                    title={activeLesson.title}
-                    className="absolute inset-0 w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                    allowFullScreen
-                  ></iframe>
-                </div>
+                <CustomYouTubePlayer
+                  url={activeLesson.youtubeUrl}
+                  title={activeLesson.title}
+                />
               )}
               
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
