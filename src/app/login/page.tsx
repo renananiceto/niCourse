@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Forgot password modal state
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotDoneMessage, setForgotDoneMessage] = useState("");
 
   const [modal, setModal] = useState<{
     open: boolean;
@@ -102,6 +108,31 @@ export default function LoginPage() {
     }
   };
 
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail.trim() || forgotSending) return;
+    setForgotSending(true);
+    setForgotDoneMessage("");
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail.trim() }),
+      });
+      const data = await res.json();
+      setForgotDoneMessage(
+        data.message ||
+          "Se este e-mail estiver cadastrado, enviaremos um link seguro para redefinir sua senha."
+      );
+    } catch {
+      setForgotDoneMessage(
+        "Se este e-mail estiver cadastrado, enviaremos um link seguro para redefinir sua senha."
+      );
+    } finally {
+      setForgotSending(false);
+    }
+  };
+
   return (
     <div className="flex h-screen w-full items-center justify-center bg-zinc-950 px-4">
       <LoadingModal
@@ -112,6 +143,99 @@ export default function LoginPage() {
         stepText={modal.stepText}
         onClose={() => setModal((prev) => ({ ...prev, open: false }))}
       />
+
+      {/* Forgot Password Modal */}
+      {forgotOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 backdrop-blur-md px-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <div className="flex items-center gap-2">
+                <Mail className="h-5 w-5 text-indigo-400" />
+                <h3 className="text-lg font-bold">Recuperar senha</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotOpen(false);
+                  setForgotDoneMessage("");
+                }}
+                className="text-zinc-400 hover:text-white p-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {forgotDoneMessage ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200 leading-relaxed">
+                  {forgotDoneMessage}
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Verifique também sua caixa de spam. O link é de uso único e expira em 30 minutos.
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setForgotOpen(false);
+                    setForgotDoneMessage("");
+                  }}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                >
+                  Voltar ao Login
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotSubmit} className="space-y-4">
+                <p className="text-sm text-zinc-400">
+                  Digite o e-mail da sua conta e enviaremos um link seguro para você criar uma nova senha.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="forgot-email">E-mail cadastrado</Label>
+                  <Input
+                    id="forgot-email"
+                    type="email"
+                    placeholder="nome@exemplo.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="h-11 bg-zinc-950 border-zinc-800 focus-visible:ring-indigo-500"
+                    disabled={forgotSending}
+                    required
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setForgotOpen(false)}
+                    className="border-zinc-700 text-zinc-300"
+                    disabled={forgotSending}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={forgotSending}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  >
+                    {forgotSending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Enviando...
+                      </>
+                    ) : (
+                      "Enviar link"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       <Card className="w-full max-w-md bg-zinc-900 text-zinc-100 border-zinc-800 shadow-2xl">
         <CardHeader className="space-y-2 text-center">
@@ -139,7 +263,20 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Senha</Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(email);
+                    setForgotDoneMessage("");
+                    setForgotOpen(true);
+                  }}
+                  className="text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+                >
+                  Esqueci minha senha
+                </button>
+              </div>
               <Input
                 id="password"
                 type="password"

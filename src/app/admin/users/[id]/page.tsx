@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2, Check } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2, Check, KeyRound, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +22,12 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   const [allCourses, setAllCourses] = useState<Array<{ id: string; title: string }>>([]);
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [updatingCourses, setUpdatingCourses] = useState(false);
+
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [resetResult, setResetResult] = useState<{
+    generatedPassword: string;
+    emailSent: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -66,6 +72,39 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
     setSelectedCourseIds((prev) =>
       prev.includes(courseId) ? prev.filter((cid) => cid !== courseId) : [...prev, courseId]
     );
+  };
+
+  const handleResetStudentPassword = async () => {
+    const confirmed = confirm(
+      `Deseja gerar uma nova senha aleatória para ${data?.user?.name} e enviá-la por e-mail para ${data?.user?.email}? A senha atual do aluno deixará de funcionar.`
+    );
+    if (!confirmed) return;
+
+    setResettingPassword(true);
+    try {
+      const res = await fetch(`/api/admin/users/${id}/reset-password`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        const result = await res.json();
+        setResetResult({
+          generatedPassword: result.generatedPassword,
+          emailSent: result.emailSent,
+        });
+        toast.success(
+          result.emailSent
+            ? "Nova senha gerada e enviada por e-mail!"
+            : "Nova senha gerada (e-mail não enviado)."
+        );
+      } else {
+        toast.error("Erro ao gerar nova senha.");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro de conexão.");
+    } finally {
+      setResettingPassword(false);
+    }
   };
 
   const handleSaveStudentCourses = async () => {
@@ -137,10 +176,12 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   return (
     <div className="p-8 max-w-7xl mx-auto w-full space-y-8 pb-24">
       <LoadingModal
-        open={updatingPlan || updatingCompany || updatingCourses}
+        open={updatingPlan || updatingCompany || updatingCourses || resettingPassword}
         status="loading"
         title={
-          updatingCourses
+          resettingPassword
+            ? "Gerando e enviando nova senha..."
+            : updatingCourses
             ? "Salvando cursos do aluno..."
             : updatingCompany
             ? "Atualizando empresa do aluno..."
@@ -149,6 +190,66 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
         description="Salvando a nova configuração de acesso na plataforma."
         stepText="Processando alteração"
       />
+
+      {resetResult && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 backdrop-blur-md p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <h3 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-indigo-400" />
+                Nova Senha Provisória
+              </h3>
+              <button
+                type="button"
+                onClick={() => setResetResult(null)}
+                className="text-zinc-400 hover:text-white p-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-zinc-300">
+              {resetResult.emailSent
+                ? `Uma nova senha provisória foi enviada automaticamente para ${user.email}.`
+                : "A nova senha foi salva, mas o e-mail não pôde ser enviado. Copie abaixo para enviar ao aluno:"}
+            </p>
+
+            <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-4 text-center space-y-1">
+              <p className="text-xs text-zinc-500 uppercase tracking-wider">Senha gerada</p>
+              <p className="font-mono text-2xl font-bold tracking-widest text-indigo-400">
+                {resetResult.generatedPassword}
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(
+                    `Olá ${user.name}! Sua nova senha provisória na niCourse é: ${resetResult.generatedPassword}\nAcesse em: https://ni-course.vercel.app/login`
+                  );
+                  toast.success("Nova senha copiada!");
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-zinc-700 text-sm text-zinc-200 hover:bg-zinc-800"
+              >
+                <Copy className="h-4 w-4" />
+                Copiar Mensagem
+              </button>
+              <button
+                type="button"
+                onClick={() => setResetResult(null)}
+                className="h-9 px-4 rounded-md bg-indigo-600 hover:bg-indigo-700 text-sm font-medium text-white"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div>
         <Link 
@@ -186,9 +287,20 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
               </button>
             </div>
           </div>
-          <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className="px-3 py-1 text-sm w-fit">
-            {user.status === "ACTIVE" ? "Conta Ativa" : "Conta Bloqueada"}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleResetStudentPassword}
+              disabled={resettingPassword}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-xs sm:text-sm font-medium text-indigo-300 transition-colors"
+            >
+              <KeyRound className="h-4 w-4" />
+              Reenviar Nova Senha
+            </button>
+            <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className="px-3 py-1 text-sm w-fit">
+              {user.status === "ACTIVE" ? "Conta Ativa" : "Conta Bloqueada"}
+            </Badge>
+          </div>
         </div>
       </div>
 
