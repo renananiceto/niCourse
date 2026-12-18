@@ -17,6 +17,15 @@ enum Status {
   BLOCKED
 }
 
+model Company {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  courses   Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model User {
   id              String    @id @default(cuid())
   name            String
@@ -25,6 +34,8 @@ model User {
   role            Role      @default(STUDENT)
   status          Status    @default(ACTIVE)
   planExpiresAt   DateTime?
+  companyId       String?
+  company         Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -33,12 +44,13 @@ model User {
 }
 
 model Course {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   title       String
   description String?
   modules     Module[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  companies   Company[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model Module {

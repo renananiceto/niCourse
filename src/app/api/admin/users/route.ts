@@ -18,6 +18,13 @@ export async function GET(req: Request) {
         email: true,
         status: true,
         planExpiresAt: true,
+        companyId: true,
+        company: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         createdAt: true,
         _count: {
           select: {
@@ -57,7 +64,7 @@ export async function POST(req: Request) {
       return new NextResponse("Unauthorized", { status: 403 });
     }
 
-    const { name, email, isLifetime } = await req.json();
+    const { name, email, isLifetime, companyId } = await req.json();
 
     if (!name || !email || typeof name !== "string" || typeof email !== "string") {
       return new NextResponse("Missing fields", { status: 400 });
@@ -89,13 +96,26 @@ export async function POST(req: Request) {
       planExpiresAt = date;
     }
 
+    let resolvedCompanyId: string | null = null;
+    if (companyId && typeof companyId === "string" && companyId !== "NONE") {
+      const companyExists = await db.company.findUnique({
+        where: { id: companyId },
+        select: { id: true },
+      });
+      if (!companyExists) {
+        return new NextResponse("Empresa não encontrada", { status: 400 });
+      }
+      resolvedCompanyId = companyExists.id;
+    }
+
     const user = await db.user.create({
       data: {
         name: normalizedName,
         email: normalizedEmail,
         password: hashedPassword,
         role: "STUDENT",
-        planExpiresAt
+        planExpiresAt,
+        companyId: resolvedCompanyId,
       },
       select: {
         id: true,
@@ -104,6 +124,10 @@ export async function POST(req: Request) {
         role: true,
         status: true,
         planExpiresAt: true,
+        companyId: true,
+        company: {
+          select: { id: true, name: true },
+        },
         createdAt: true,
       }
     });

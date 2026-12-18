@@ -23,6 +23,13 @@ export async function GET(
         email: true,
         status: true,
         planExpiresAt: true,
+        companyId: true,
+        company: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         createdAt: true,
       }
     });

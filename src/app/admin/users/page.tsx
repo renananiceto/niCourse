@@ -14,19 +14,32 @@ type User = {
   email: string;
   status: "ACTIVE" | "BLOCKED";
   planExpiresAt: string | null;
+  companyId: string | null;
+  company: { id: string; name: string } | null;
   _count: {
     lessonProgress: number;
   };
 };
 
+type Company = {
+  id: string;
+  name: string;
+};
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [companyFilter, setCompanyFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchUsers();
+    fetch("/api/admin/companies")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setCompanies(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, []);
 
   const fetchUsers = async () => {
@@ -75,11 +88,26 @@ export default function AdminUsersPage() {
       <Card className="bg-zinc-900 border-zinc-800">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <CardTitle>Gestão de Alunos</CardTitle>
-          <Link href="/admin/users/new" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700">
-              Novo Aluno
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            <select
+              value={companyFilter}
+              onChange={(e) => setCompanyFilter(e.target.value)}
+              className="h-9 rounded-md border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">Todas as empresas</option>
+              <option value="NONE">Sem empresa (Geral)</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <Link href="/admin/users/new" className="w-full sm:w-auto">
+              <Button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700">
+                Novo Aluno
+              </Button>
+            </Link>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -93,6 +121,7 @@ export default function AdminUsersPage() {
                 <TableRow className="border-zinc-800 hover:bg-zinc-900/50">
                   <TableHead className="text-zinc-400">Nome</TableHead>
                   <TableHead className="text-zinc-400">Email</TableHead>
+                  <TableHead className="text-zinc-400">Empresa</TableHead>
                   <TableHead className="text-zinc-400">Status</TableHead>
                   <TableHead className="text-zinc-400">Progresso (Aulas Concluídas)</TableHead>
                   <TableHead className="text-zinc-400">Expiração</TableHead>
@@ -100,10 +129,25 @@ export default function AdminUsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => (
+                {users
+                  .filter((u) => {
+                    if (companyFilter === "ALL") return true;
+                    if (companyFilter === "NONE") return !u.companyId;
+                    return u.companyId === companyFilter;
+                  })
+                  .map((user) => (
                   <TableRow key={user.id} className="border-zinc-800 hover:bg-zinc-900">
                     <TableCell className="font-medium text-zinc-200">{user.name}</TableCell>
                     <TableCell className="text-zinc-400">{user.email}</TableCell>
+                    <TableCell>
+                      {user.company ? (
+                        <Badge variant="secondary" className="bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                          {user.company.name}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-zinc-500">Geral</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"}>
                         {user.status === "ACTIVE" ? "Ativo" : "Bloqueado"}

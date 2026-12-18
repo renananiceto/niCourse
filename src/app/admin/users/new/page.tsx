@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, UserPlus, CheckCircle, Copy } from "lucide-react";
@@ -18,6 +18,15 @@ export default function NewUserPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [isLifetime, setIsLifetime] = useState(false);
+  const [companyId, setCompanyId] = useState("NONE");
+  const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    fetch("/api/admin/companies")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setCompanies(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +46,7 @@ export default function NewUserPage() {
       const res = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, isLifetime }),
+        body: JSON.stringify({ name, email, isLifetime, companyId }),
       });
 
       if (!res.ok) {
@@ -142,6 +151,25 @@ export default function NewUserPage() {
                   onChange={e => setEmail(e.target.value)}
                   className="bg-zinc-950 border-zinc-800 text-white"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-zinc-300">Empresa (Grupo de Acesso)</Label>
+                <select
+                  value={companyId}
+                  onChange={(e) => setCompanyId(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="NONE">Sem empresa (Acesso apenas a cursos gerais)</option>
+                  {companies.map((comp) => (
+                    <option key={comp.id} value={comp.id}>
+                      {comp.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-zinc-500">
+                  O aluno terá acesso somente aos cursos liberados para a empresa selecionada.
+                </p>
               </div>
 
               <div className="flex items-center space-x-3 bg-zinc-950 p-4 rounded-lg border border-zinc-800">

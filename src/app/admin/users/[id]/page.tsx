@@ -2,7 +2,8 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2 } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,14 +15,25 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [updatingPlan, setUpdatingPlan] = useState(false);
+  const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("NONE");
+  const [updatingCompany, setUpdatingCompany] = useState(false);
 
   useEffect(() => {
     const fetchDetails = async () => {
       try {
-        const res = await fetch(`/api/admin/users/${id}/details`);
+        const [res, compRes] = await Promise.all([
+          fetch(`/api/admin/users/${id}/details`),
+          fetch("/api/admin/companies"),
+        ]);
         if (res.ok) {
           const json = await res.json();
           setData(json);
+          setSelectedCompanyId(json.user?.companyId || "NONE");
+        }
+        if (compRes.ok) {
+          const compJson = await compRes.json();
+          setCompanies(Array.isArray(compJson) ? compJson : []);
         }
       } catch (error) {
         console.error(error);
@@ -31,6 +43,32 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
     };
     fetchDetails();
   }, [id]);
+
+  const handleUpdateCompany = async () => {
+    setUpdatingCompany(true);
+    try {
+      const res = await fetch(`/api/admin/users/${id}/company`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId: selectedCompanyId }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setData((prev: any) => ({
+          ...prev,
+          user: { ...prev.user, companyId: updated.companyId, company: updated.company },
+        }));
+        toast.success("Empresa do aluno atualizada!");
+      } else {
+        toast.error("Erro ao atualizar empresa do aluno.");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro de conexão.");
+    } finally {
+      setUpdatingCompany(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -49,10 +87,10 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   return (
     <div className="p-8 max-w-7xl mx-auto w-full space-y-8 pb-24">
       <LoadingModal
-        open={updatingPlan}
+        open={updatingPlan || updatingCompany}
         status="loading"
-        title="Atualizando plano do aluno..."
-        description="Salvando a nova vigência de acesso na plataforma."
+        title={updatingCompany ? "Atualizando empresa do aluno..." : "Atualizando plano do aluno..."}
+        description="Salvando a nova configuração de acesso na plataforma."
         stepText="Processando alteração"
       />
       {/* Header */}
@@ -64,12 +102,35 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
           <ArrowLeft className="h-4 w-4 mr-1" />
           Voltar para Gestão de Alunos
         </Link>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-zinc-100">{user.name}</h1>
             <p className="text-zinc-400 mt-1">{user.email}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <Building2 className="h-4 w-4 text-indigo-400" />
+              <select
+                value={selectedCompanyId}
+                onChange={(e) => setSelectedCompanyId(e.target.value)}
+                className="h-8 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="NONE">Sem empresa (Acesso Geral)</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleUpdateCompany}
+                disabled={updatingCompany}
+                className="h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-xs font-medium text-white transition-colors"
+              >
+                Salvar Empresa
+              </button>
+            </div>
           </div>
-          <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className="px-3 py-1 text-sm">
+          <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className="px-3 py-1 text-sm w-fit">
             {user.status === "ACTIVE" ? "Conta Ativa" : "Conta Bloqueada"}
           </Badge>
         </div>

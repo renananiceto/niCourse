@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Users, BookOpen, LogOut, ShieldAlert, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, BookOpen, Building2, LogOut, ShieldAlert, Menu, X } from "lucide-react";
 
 export function AdminSidebar({ userName }: { userName: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -24,6 +24,14 @@ export function AdminSidebar({ userName }: { userName: string }) {
       >
         <Users className="h-4 w-4" />
         Alunos
+      </Link>
+      <Link
+        href="/admin/companies"
+        onClick={() => setMobileOpen(false)}
+        className="flex items-center gap-3 px-3 py-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 rounded-md transition-colors"
+      >
+        <Building2 className="h-4 w-4" />
+        Empresas
       </Link>
       <Link
         href="/admin/courses"

@@ -20,6 +20,7 @@ export async function requireActiveStudent() {
       role: true,
       status: true,
       planExpiresAt: true,
+      companyId: true,
     },
   });
 

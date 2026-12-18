@@ -14,10 +14,15 @@ export async function GET(
 
     const { id } = await params;
 
-    // Fetch the course with its modules and lessons
-    const course = await db.course.findUnique({
+    const accessFilter = user.companyId
+      ? { companies: { some: { id: user.companyId } } }
+      : { companies: { none: {} } };
+
+    // Fetch the course with its modules and lessons (strictly scoped to student's company)
+    const course = await db.course.findFirst({
       where: {
         id,
+        ...accessFilter,
       },
       include: {
         modules: {

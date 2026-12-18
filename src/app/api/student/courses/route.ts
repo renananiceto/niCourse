@@ -7,7 +7,12 @@ export async function GET(req: Request) {
     const { error, user } = await requireActiveStudent();
     if (error || !user) return error;
 
+    const courseFilter = user.companyId
+      ? { companies: { some: { id: user.companyId } } }
+      : { companies: { none: {} } };
+
     const courses = await db.course.findMany({
+      where: courseFilter,
       include: {
         modules: {
           orderBy: { order: 'asc' },
