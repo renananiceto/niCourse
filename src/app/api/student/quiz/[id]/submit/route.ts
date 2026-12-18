@@ -80,12 +80,34 @@ export async function POST(
       }
     });
 
+    // If student passed the quiz, automatically mark the lesson as completed
+    if (passed) {
+      await db.lessonProgress.upsert({
+        where: {
+          userId_lessonId: {
+            userId: user.id,
+            lessonId: quiz.lessonId,
+          },
+        },
+        update: { completed: true },
+        create: {
+          userId: user.id,
+          lessonId: quiz.lessonId,
+          completed: true,
+        },
+      });
+    }
+
     return NextResponse.json({
+      id: attempt.id,
+      quizId: quiz.id,
+      lessonId: quiz.lessonId,
       score,
       passed,
       minScore: quiz.minScore,
       correctAnswers,
-      totalQuestions
+      totalQuestions,
+      lessonCompleted: passed,
     });
   } catch (error) {
     console.error("[STUDENT_QUIZ_SUBMIT]", error);

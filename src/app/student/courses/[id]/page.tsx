@@ -103,10 +103,28 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
     }
   };
 
-  const navigateLesson = (direction: 'prev' | 'next') => {
+  const getAllLessons = () => {
+    if (!course) return [];
+    const all: any[] = [];
+    course.modules.forEach((m: any) => {
+      m.lessons.forEach((l: any) => {
+        all.push({ ...l, moduleId: m.id });
+      });
+    });
+    return all;
+  };
+
+  const allLessonsList = getAllLessons();
+  const activeLessonIndex = activeLesson
+    ? allLessonsList.findIndex((l) => l.id === activeLesson.id)
+    : -1;
+  const hasNextLesson =
+    activeLessonIndex !== -1 && activeLessonIndex < allLessonsList.length - 1;
+
+  const navigateLesson = (direction: 'prev' | 'next', skipQuizCheck = false) => {
     if (!course || !activeLesson) return;
-    
-    if (direction === 'next' && activeLesson.quiz) {
+
+    if (!skipQuizCheck && direction === 'next' && activeLesson.quiz) {
       const attempt = quizAttempts.find(a => a.quizId === activeLesson.quiz.id);
       if (!attempt || !attempt.passed) {
         toast.warning("Você precisa ser aprovado no exercício para avançar para a próxima aula.");
@@ -115,26 +133,21 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
       }
     }
 
-    // Flatten all lessons into a single array with module info
-    const allLessons: any[] = [];
-    course.modules.forEach((m: any) => {
-      m.lessons.forEach((l: any) => {
-        allLessons.push({ ...l, moduleId: m.id });
-      });
-    });
-    
+    const allLessons = getAllLessons();
     const currentIndex = allLessons.findIndex(l => l.id === activeLesson.id);
     if (currentIndex === -1) return;
-    
+
     let targetIndex = currentIndex;
     if (direction === 'prev' && currentIndex > 0) targetIndex = currentIndex - 1;
     if (direction === 'next' && currentIndex < allLessons.length - 1) targetIndex = currentIndex + 1;
-    
+
     if (targetIndex !== currentIndex) {
       const newLesson = allLessons[targetIndex];
       setActiveLesson(newLesson);
+      setShowQuizOverlay(false);
       // Auto expand the module of the new lesson
       setExpandedModules(prev => ({ ...prev, [newLesson.moduleId]: true }));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -178,14 +191,27 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                   <StudentQuiz 
                     quiz={activeLesson.quiz} 
                     previousAttempt={quizAttempts.find(a => a.quizId === activeLesson.quiz.id)}
+                    hasNextLesson={hasNextLesson}
+                    onBackToVideo={() => setShowQuizOverlay(false)}
+                    onGoToNextLesson={() => navigateLesson('next', true)}
                     onAttemptSaved={(attempt) => {
+                      const normalized = {
+                        ...attempt,
+                        quizId: attempt.quizId || activeLesson.quiz.id,
+                      };
                       setQuizAttempts(prev => {
-                        const existing = prev.find(p => p.quizId === attempt.quizId);
+                        const existing = prev.find(p => p.quizId === normalized.quizId);
                         if (existing) {
-                          return prev.map(p => p.quizId === attempt.quizId ? attempt : p);
+                          return prev.map(p => p.quizId === normalized.quizId ? normalized : p);
                         }
-                        return [...prev, attempt];
+                        return [...prev, normalized];
                       });
+                      if (normalized.passed) {
+                        setProgress(prev => ({
+                          ...prev,
+                          [activeLesson.id]: true,
+                        }));
+                      }
                     }}
                   />
                 </div>
