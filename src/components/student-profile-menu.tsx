@@ -191,13 +191,6 @@ export function StudentProfileMenu({
                 >
                   Visualizar perfil
                 </Link>
-                <Link
-                  href="/student/profile#conquistas"
-                  onClick={() => setOpen(false)}
-                  className="text-sm font-semibold text-white hover:text-[#5ce1a6] transition-colors py-0.5"
-                >
-                  Minhas conquistas
-                </Link>
               </div>
             </div>
 
@@ -213,22 +206,6 @@ export function StudentProfileMenu({
                   className="text-sm font-semibold text-white hover:text-[#5ce1a6] transition-colors py-0.5"
                 >
                   Alterar senha
-                </Link>
-              </div>
-            </div>
-
-            {/* PLANO */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#5ce1a6]">
-                PLANO
-              </p>
-              <div className="flex flex-col space-y-1.5">
-                <Link
-                  href="/student/profile#plano"
-                  onClick={() => setOpen(false)}
-                  className="text-sm font-semibold text-white hover:text-[#5ce1a6] transition-colors py-0.5"
-                >
-                  Meu plano de estudos
                 </Link>
               </div>
             </div>
