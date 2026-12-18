@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, UserPlus, CheckCircle, Copy } from "lucide-react";
+import { ArrowLeft, UserPlus, CheckCircle, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,13 +20,30 @@ export default function NewUserPage() {
   const [isLifetime, setIsLifetime] = useState(false);
   const [companyId, setCompanyId] = useState("NONE");
   const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>([]);
+  const [courses, setCourses] = useState<Array<{ id: string; title: string }>>([]);
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
 
   useEffect(() => {
-    fetch("/api/admin/companies")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setCompanies(Array.isArray(data) ? data : []))
+    Promise.all([
+      fetch("/api/admin/companies").then((res) => (res.ok ? res.json() : [])),
+      fetch("/api/courses").then((res) => (res.ok ? res.json() : [])),
+    ])
+      .then(([compData, courseData]) => {
+        setCompanies(Array.isArray(compData) ? compData : []);
+        setCourses(
+          Array.isArray(courseData)
+            ? courseData.map((c: any) => ({ id: c.id, title: c.title }))
+            : []
+        );
+      })
       .catch(() => {});
   }, []);
+
+  const toggleCourse = (id: string) => {
+    setSelectedCourseIds((prev) =>
+      prev.includes(id) ? prev.filter((cid) => cid !== id) : [...prev, id]
+    );
+  };
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +63,13 @@ export default function NewUserPage() {
       const res = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, isLifetime, companyId }),
+        body: JSON.stringify({
+          name,
+          email,
+          isLifetime,
+          companyId,
+          courseIds: selectedCourseIds,
+        }),
       });
 
       if (!res.ok) {
@@ -168,9 +191,50 @@ export default function NewUserPage() {
                   ))}
                 </select>
                 <p className="text-xs text-zinc-500">
-                  O aluno terá acesso somente aos cursos liberados para a empresa selecionada.
+                  Se escolher uma empresa, o aluno herda todos os cursos dela. Para alunos sem empresa, selecione os cursos individuais abaixo.
                 </p>
               </div>
+
+              {companyId === "NONE" && (
+                <div className="space-y-2.5 bg-zinc-950/60 p-4 rounded-lg border border-zinc-800">
+                  <Label className="text-zinc-200">Cursos Individuais deste Aluno</Label>
+                  <p className="text-xs text-zinc-500">
+                    Selecione exatamente quais cursos este aluno poderá assistir.
+                  </p>
+                  {courses.length === 0 ? (
+                    <p className="text-xs text-zinc-500 italic pt-1">Nenhum curso cadastrado ainda.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-56 overflow-y-auto pr-1">
+                      {courses.map((course) => {
+                        const selected = selectedCourseIds.includes(course.id);
+                        return (
+                          <button
+                            type="button"
+                            key={course.id}
+                            onClick={() => toggleCourse(course.id)}
+                            className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-left text-sm transition-all ${
+                              selected
+                                ? "bg-indigo-600/15 border-indigo-500 text-indigo-200"
+                                : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                            }`}
+                          >
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                selected
+                                  ? "bg-indigo-600 border-indigo-500 text-white"
+                                  : "border-zinc-600"
+                              }`}
+                            >
+                              {selected && <Check className="h-3 w-3" />}
+                            </span>
+                            <span className="truncate">{course.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center space-x-3 bg-zinc-950 p-4 rounded-lg border border-zinc-800">
                 <Checkbox 

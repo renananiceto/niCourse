@@ -41,15 +41,17 @@ model User {
 
   lessonProgress  LessonProgress[]
   quizAttempts    QuizAttempt[]
+  enrolledCourses Course[]         @relation("UserCourses")
 }
 
 model Course {
   id                 String    @id @default(cuid())
   title              String
   description        String?
-  allowGeneralAccess Boolean   @default(true)
+  allowGeneralAccess Boolean   @default(false)
   modules            Module[]
   companies          Company[]
+  enrolledUsers      User[]    @relation("UserCourses")
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 }

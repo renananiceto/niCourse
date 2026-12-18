@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2 } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -19,21 +19,39 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("NONE");
   const [updatingCompany, setUpdatingCompany] = useState(false);
 
+  const [allCourses, setAllCourses] = useState<Array<{ id: string; title: string }>>([]);
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
+  const [updatingCourses, setUpdatingCourses] = useState(false);
+
   useEffect(() => {
     const fetchDetails = async () => {
       try {
-        const [res, compRes] = await Promise.all([
+        const [res, compRes, coursesRes] = await Promise.all([
           fetch(`/api/admin/users/${id}/details`),
           fetch("/api/admin/companies"),
+          fetch("/api/courses"),
         ]);
         if (res.ok) {
           const json = await res.json();
           setData(json);
           setSelectedCompanyId(json.user?.companyId || "NONE");
+          setSelectedCourseIds(
+            Array.isArray(json.user?.enrolledCourses)
+              ? json.user.enrolledCourses.map((c: any) => c.id)
+              : []
+          );
         }
         if (compRes.ok) {
           const compJson = await compRes.json();
           setCompanies(Array.isArray(compJson) ? compJson : []);
+        }
+        if (coursesRes.ok) {
+          const coursesJson = await coursesRes.json();
+          setAllCourses(
+            Array.isArray(coursesJson)
+              ? coursesJson.map((c: any) => ({ id: c.id, title: c.title }))
+              : []
+          );
         }
       } catch (error) {
         console.error(error);
@@ -43,6 +61,38 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
     };
     fetchDetails();
   }, [id]);
+
+  const toggleStudentCourse = (courseId: string) => {
+    setSelectedCourseIds((prev) =>
+      prev.includes(courseId) ? prev.filter((cid) => cid !== courseId) : [...prev, courseId]
+    );
+  };
+
+  const handleSaveStudentCourses = async () => {
+    setUpdatingCourses(true);
+    try {
+      const res = await fetch(`/api/admin/users/${id}/courses`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseIds: selectedCourseIds }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setData((prev: any) => ({
+          ...prev,
+          user: { ...prev.user, enrolledCourses: updated.enrolledCourses },
+        }));
+        toast.success("Cursos individuais do aluno atualizados!");
+      } else {
+        toast.error("Erro ao atualizar cursos do aluno.");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro de conexão.");
+    } finally {
+      setUpdatingCourses(false);
+    }
+  };
 
   const handleUpdateCompany = async () => {
     setUpdatingCompany(true);
@@ -87,9 +137,15 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
   return (
     <div className="p-8 max-w-7xl mx-auto w-full space-y-8 pb-24">
       <LoadingModal
-        open={updatingPlan || updatingCompany}
+        open={updatingPlan || updatingCompany || updatingCourses}
         status="loading"
-        title={updatingCompany ? "Atualizando empresa do aluno..." : "Atualizando plano do aluno..."}
+        title={
+          updatingCourses
+            ? "Salvando cursos do aluno..."
+            : updatingCompany
+            ? "Atualizando empresa do aluno..."
+            : "Atualizando plano do aluno..."
+        }
         description="Salvando a nova configuração de acesso na plataforma."
         stepText="Processando alteração"
       />
@@ -224,6 +280,65 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
           </CardContent>
         </Card>
       </div>
+
+      {/* Individual Courses Access Card */}
+      <Card className="bg-zinc-900 border-zinc-800">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-indigo-400" />
+              Cursos Individuais do Aluno
+            </CardTitle>
+            <CardDescription className="text-zinc-400 mt-1">
+              {user.company
+                ? `Este aluno já recebe todos os cursos da empresa "${user.company.name}". Você também pode liberar cursos extras individuais abaixo.`
+                : "Como este aluno não pertence a nenhuma empresa, selecione exatamente quais cursos ele poderá assistir."}
+            </CardDescription>
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveStudentCourses}
+            disabled={updatingCourses}
+            className="h-9 px-4 rounded-md bg-indigo-600 hover:bg-indigo-700 text-sm font-medium text-white transition-colors shrink-0 w-full sm:w-auto"
+          >
+            Salvar Cursos
+          </button>
+        </CardHeader>
+        <CardContent>
+          {allCourses.length === 0 ? (
+            <p className="text-sm text-zinc-500">Nenhum curso cadastrado.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {allCourses.map((course) => {
+                const selected = selectedCourseIds.includes(course.id);
+                return (
+                  <button
+                    type="button"
+                    key={course.id}
+                    onClick={() => toggleStudentCourse(course.id)}
+                    className={`flex items-center gap-2.5 p-3 rounded-lg border text-left text-sm transition-all ${
+                      selected
+                        ? "bg-indigo-600/15 border-indigo-500 text-indigo-200"
+                        : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                        selected
+                          ? "bg-indigo-600 border-indigo-500 text-white"
+                          : "border-zinc-600"
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3" />}
+                    </span>
+                    <span className="truncate">{course.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Course Progress Section */}

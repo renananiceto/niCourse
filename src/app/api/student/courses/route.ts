@@ -8,8 +8,18 @@ export async function GET(req: Request) {
     if (error || !user) return error;
 
     const courseFilter = user.companyId
-      ? { companies: { some: { id: user.companyId } } }
-      : { allowGeneralAccess: true };
+      ? {
+          OR: [
+            { companies: { some: { id: user.companyId } } },
+            { enrolledUsers: { some: { id: user.id } } },
+          ],
+        }
+      : {
+          OR: [
+            { enrolledUsers: { some: { id: user.id } } },
+            { allowGeneralAccess: true },
+          ],
+        };
 
     const courses = await db.course.findMany({
       where: courseFilter,

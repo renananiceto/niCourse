@@ -30,6 +30,13 @@ export async function GET(
             name: true,
           },
         },
+        enrolledCourses: {
+          select: {
+            id: true,
+            title: true,
+          },
+          orderBy: { title: "asc" },
+        },
         createdAt: true,
       }
     });

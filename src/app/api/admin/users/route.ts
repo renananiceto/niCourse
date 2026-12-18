@@ -64,7 +64,7 @@ export async function POST(req: Request) {
       return new NextResponse("Unauthorized", { status: 403 });
     }
 
-    const { name, email, isLifetime, companyId } = await req.json();
+    const { name, email, isLifetime, companyId, courseIds } = await req.json();
 
     if (!name || !email || typeof name !== "string" || typeof email !== "string") {
       return new NextResponse("Missing fields", { status: 400 });
@@ -108,6 +108,10 @@ export async function POST(req: Request) {
       resolvedCompanyId = companyExists.id;
     }
 
+    const validCourseIds = Array.isArray(courseIds)
+      ? courseIds.filter((cid): cid is string => typeof cid === "string" && cid.trim().length > 0)
+      : [];
+
     const user = await db.user.create({
       data: {
         name: normalizedName,
@@ -116,6 +120,10 @@ export async function POST(req: Request) {
         role: "STUDENT",
         planExpiresAt,
         companyId: resolvedCompanyId,
+        enrolledCourses:
+          validCourseIds.length > 0
+            ? { connect: validCourseIds.map((cid) => ({ id: cid })) }
+            : undefined,
       },
       select: {
         id: true,
