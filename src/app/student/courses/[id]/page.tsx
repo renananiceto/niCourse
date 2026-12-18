@@ -137,36 +137,40 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
     }
   };
 
-  // Helper to convert standard youtube urls to embed urls
+  // Helper to convert standard youtube urls to embed urls with full player controls
   const getEmbedUrl = (url: string) => {
     if (!url) return "";
     let videoId = "";
     try {
       // Handle youtu.be/ID
       if (url.includes("youtu.be/")) {
-        videoId = url.split("youtu.be/")[1]?.split("?")[0];
-      } 
+        videoId = url.split("youtu.be/")[1]?.split(/[?&]/)[0] || "";
+      }
       // Handle youtube.com/watch?v=ID
       else if (url.includes("watch?v=")) {
         videoId = new URL(url).searchParams.get("v") || "";
-      } 
-      // Handle youtube.com/embed/ID (already correct, but clean it)
-      else if (url.includes("embed/")) {
-        return url;
       }
-      
+      // Handle youtube.com/shorts/ID
+      else if (url.includes("/shorts/")) {
+        videoId = url.split("/shorts/")[1]?.split(/[?&]/)[0] || "";
+      }
+      // Handle youtube.com/embed/ID
+      else if (url.includes("embed/")) {
+        videoId = url.split("embed/")[1]?.split(/[?&]/)[0] || "";
+      }
+
       if (videoId) {
-        return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1`;
+        return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&controls=1&fs=1&iv_load_policy=3&playsinline=1`;
       }
       return url; // fallback
-    } catch (e) {
+    } catch {
       return url;
     }
   };
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-zinc-950 h-screen">
+      <div className="flex-1 flex items-center justify-center bg-zinc-950 min-h-[calc(100dvh-4rem)]">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
       </div>
     );
@@ -177,27 +181,27 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-zinc-950 text-zinc-100 overflow-hidden">
+    <div className="flex flex-col md:flex-row min-h-[calc(100dvh-4rem)] md:h-[calc(100dvh-4rem)] bg-zinc-950 text-zinc-100 md:overflow-hidden">
       
       {/* Left Column: Video Player */}
-      <div className="flex-1 flex flex-col h-full overflow-y-auto border-r border-zinc-800">
-        <div className="p-4 border-b border-zinc-800 flex items-center justify-between sticky top-0 bg-zinc-950/80 backdrop-blur z-10">
-          <Link href="/student" className="inline-flex items-center text-sm font-medium text-zinc-400 hover:text-white transition-colors">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Voltar para Cursos
+      <div className="w-full md:flex-1 flex flex-col md:h-full md:overflow-y-auto md:border-r border-zinc-800">
+        <div className="p-3 sm:p-4 border-b border-zinc-800 flex items-center justify-between gap-3 sticky top-16 md:top-0 bg-zinc-950/90 backdrop-blur z-10">
+          <Link href="/student" className="inline-flex items-center text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition-colors shrink-0">
+            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            Voltar
           </Link>
-          <h1 className="text-lg font-semibold truncate ml-4">{course.title}</h1>
+          <h1 className="text-sm sm:text-lg font-semibold truncate">{course.title}</h1>
         </div>
         
-        <div className="flex-1 flex flex-col p-4 md:p-8 max-w-5xl mx-auto w-full">
+        <div className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 max-w-5xl mx-auto w-full">
           {activeLesson ? (
             <>
               {/* Video or Quiz Container */}
               {showQuizOverlay && activeLesson.quiz ? (
-                <div className="w-full bg-zinc-950 rounded-xl overflow-y-auto shadow-2xl ring-1 ring-zinc-800 mb-6 p-6 md:p-8" style={{ maxHeight: '70vh' }}>
-                  <div className="flex justify-between items-center mb-6 pb-6 border-b border-zinc-800">
-                    <h2 className="text-xl font-bold">Exercício de Fixação</h2>
-                    <Button variant="outline" onClick={() => setShowQuizOverlay(false)}>
+                <div className="w-full bg-zinc-950 rounded-xl overflow-y-auto shadow-2xl ring-1 ring-zinc-800 mb-6 p-4 sm:p-6 md:p-8 md:max-h-[70vh]">
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 pb-4 sm:pb-6 border-b border-zinc-800">
+                    <h2 className="text-lg sm:text-xl font-bold">Exercício de Fixação</h2>
+                    <Button variant="outline" size="sm" onClick={() => setShowQuizOverlay(false)} className="w-full sm:w-auto">
                       <ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao Vídeo
                     </Button>
                   </div>
@@ -216,34 +220,28 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                   />
                 </div>
               ) : (
-                <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-zinc-800 mb-6 relative group">
-                  {/* Perimeter overlays to block all external YouTube links (Title, Share, Watch on YT) */}
-                  <div className="absolute top-0 left-0 w-full h-32 bg-transparent z-10" />
-                  <div className="absolute bottom-0 left-0 w-full h-32 bg-transparent z-10" />
-                  <div className="absolute top-0 left-0 w-32 h-full bg-transparent z-10" />
-                  <div className="absolute top-0 right-0 w-32 h-full bg-transparent z-10" />
-
-                  <iframe 
-                    src={getEmbedUrl(activeLesson.youtubeUrl)} 
+                <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-zinc-800 mb-5 sm:mb-6 relative">
+                  <iframe
+                    src={getEmbedUrl(activeLesson.youtubeUrl)}
                     title={activeLesson.title}
-                    className="w-full h-full pointer-events-auto"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    className="absolute inset-0 w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                     allowFullScreen
                   ></iframe>
                 </div>
               )}
               
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-                <div>
-                  <h2 className="text-2xl font-bold mb-1">{activeLesson.title}</h2>
-                  <div className="flex flex-col gap-2 mt-2">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
+                <div className="w-full sm:w-auto">
+                  <h2 className="text-xl sm:text-2xl font-bold mb-1 leading-snug">{activeLesson.title}</h2>
+                  <div className="flex flex-wrap items-center gap-3 mt-2">
                     <p className="text-zinc-400 text-sm flex items-center gap-2">
                       <PlayCircle className="h-4 w-4" /> {activeLesson.duration} minutos
                     </p>
                     {activeLesson.quiz && !showQuizOverlay && (
                       <Button 
                         onClick={() => setShowQuizOverlay(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 w-max"
+                        className="bg-indigo-600 hover:bg-indigo-700"
                         size="sm"
                       >
                         Resolver Exercício
@@ -256,7 +254,7 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                   onClick={handleToggleComplete}
                   disabled={marking}
                   variant={progress[activeLesson.id] ? "outline" : "default"}
-                  className={`rounded-full px-6 transition-all ${
+                  className={`w-full sm:w-auto rounded-full px-6 transition-all shrink-0 ${
                     progress[activeLesson.id] 
                       ? "border-green-500/50 text-green-400 hover:bg-green-500/10 hover:text-green-300" 
                       : "bg-indigo-600 hover:bg-indigo-700 text-white"
@@ -271,31 +269,31 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
               </div>
               
               {/* Navigation Controls */}
-              <div className="flex justify-between items-center pt-6 border-t border-zinc-800">
-                <Button variant="ghost" onClick={() => navigateLesson('prev')} className="text-zinc-400 hover:text-white">
+              <div className="flex justify-between items-center gap-2 pt-5 border-t border-zinc-800">
+                <Button variant="ghost" onClick={() => navigateLesson('prev')} className="text-zinc-400 hover:text-white text-xs sm:text-sm px-2 sm:px-4">
                   &larr; Aula Anterior
                 </Button>
-                <Button variant="ghost" onClick={() => navigateLesson('next')} className="text-zinc-400 hover:text-white">
+                <Button variant="ghost" onClick={() => navigateLesson('next')} className="text-zinc-400 hover:text-white text-xs sm:text-sm px-2 sm:px-4">
                   Próxima Aula &rarr;
                 </Button>
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-zinc-500 flex-col gap-4">
+            <div className="flex-1 flex items-center justify-center text-zinc-500 flex-col gap-4 py-12">
               <PlayCircle className="h-16 w-16 opacity-20" />
-              <p>Selecione uma aula no currículo para começar.</p>
+              <p className="text-center">Selecione uma aula no currículo para começar.</p>
             </div>
           )}
         </div>
       </div>
       
       {/* Right Column: Curriculum Sidebar */}
-      <div className="w-full md:w-80 lg:w-96 bg-zinc-900 h-full flex flex-col shadow-[-10px_0_30px_rgba(0,0,0,0.5)] z-20">
-        <div className="p-6 border-b border-zinc-800 shrink-0">
-          <h2 className="text-lg font-bold">Conteúdo do Curso</h2>
+      <div className="w-full md:w-80 lg:w-96 bg-zinc-900 md:h-full flex flex-col border-t md:border-t-0 border-zinc-800 md:shadow-[-10px_0_30px_rgba(0,0,0,0.5)] z-20">
+        <div className="p-4 sm:p-6 border-b border-zinc-800 shrink-0">
+          <h2 className="text-base sm:text-lg font-bold">Conteúdo do Curso</h2>
         </div>
         
-        <div className="flex-1 overflow-y-auto">
+        <div className="md:flex-1 md:overflow-y-auto">
           {course.modules?.map((module: any, index: number) => {
             const isExpanded = expandedModules[module.id];
             
@@ -329,6 +327,7 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                             onClick={() => {
                               setActiveLesson(lesson);
                               setShowQuizOverlay(false);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
                             }}
                             className={`w-full flex items-start gap-3 p-4 text-left transition-colors ${
                               isActiveVideo ? 'bg-indigo-950/30 border-l-2 border-indigo-500' : 'hover:bg-zinc-900 border-l-2 border-transparent'
@@ -356,6 +355,7 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
                               onClick={() => {
                                 setActiveLesson(lesson);
                                 setShowQuizOverlay(true);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
                               }}
                               className={`w-full flex items-center gap-3 px-4 py-3 pl-8 text-left transition-colors ${
                                 isActiveQuiz ? 'bg-indigo-950/30 border-l-2 border-indigo-500' : 'hover:bg-zinc-900 border-l-2 border-transparent'

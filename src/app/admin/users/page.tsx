@@ -64,7 +64,7 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <LoadingModal
         open={updatingStatus}
         status="loading"
@@ -73,10 +73,10 @@ export default function AdminUsersPage() {
         stepText="Salvando alterações"
       />
       <Card className="bg-zinc-900 border-zinc-800">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <CardTitle>Gestão de Alunos</CardTitle>
-          <Link href="/admin/users/new">
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
+          <Link href="/admin/users/new" className="w-full sm:w-auto">
+            <Button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700">
               Novo Aluno
             </Button>
           </Link>
@@ -87,6 +87,7 @@ export default function AdminUsersPage() {
           ) : error ? (
             <div className="text-red-500">{error}</div>
           ) : (
+            <div className="w-full overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="border-zinc-800 hover:bg-zinc-900/50">
@@ -133,6 +134,7 @@ export default function AdminUsersPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

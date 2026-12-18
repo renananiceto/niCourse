@@ -122,8 +122,8 @@ export default function LoginPage() {
             Digite seu e-mail e senha para acessar a plataforma.
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          <CardContent className="space-y-5 pb-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -132,7 +132,7 @@ export default function LoginPage() {
                 placeholder="nome@exemplo.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-zinc-950 border-zinc-800 focus-visible:ring-indigo-500"
+                className="h-11 bg-zinc-950 border-zinc-800 focus-visible:ring-indigo-500"
                 disabled={isSubmitting}
                 required
               />
@@ -144,18 +144,18 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="bg-zinc-950 border-zinc-800 focus-visible:ring-indigo-500"
+                className="h-11 bg-zinc-950 border-zinc-800 focus-visible:ring-indigo-500"
                 disabled={isSubmitting}
                 required
               />
             </div>
             {error && <p className="text-sm text-red-500 font-medium">{error}</p>}
           </CardContent>
-          <CardFooter>
+          <CardFooter className="border-zinc-800 bg-zinc-900/60 pt-5 pb-5">
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
             >
               {isSubmitting ? (
                 <>

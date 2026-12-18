@@ -53,14 +53,14 @@ export default function StudentDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="container mx-auto px-4 py-6 sm:py-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Seus Cursos</h1>
-          <p className="text-zinc-400">Continue de onde parou e acompanhe seu progresso.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-1 sm:mb-2">Seus Cursos</h1>
+          <p className="text-sm sm:text-base text-zinc-400">Continue de onde parou e acompanhe seu progresso.</p>
         </div>
-        <Link href="/student/settings">
-          <Button variant="outline" className="border-zinc-700 text-zinc-300 hover:text-white">
+        <Link href="/student/settings" className="w-full sm:w-auto">
+          <Button variant="outline" className="w-full sm:w-auto border-zinc-700 text-zinc-300 hover:text-white">
             Configurações
           </Button>
         </Link>
