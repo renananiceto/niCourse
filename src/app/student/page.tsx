@@ -56,25 +56,20 @@ export default function StudentDashboard() {
     <div className="container mx-auto px-4 py-6 sm:py-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-1 sm:mb-2">Seus Cursos</h1>
-          <p className="text-sm sm:text-base text-zinc-400">Continue de onde parou e acompanhe seu progresso.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mb-1 sm:mb-2">Seus Cursos</h1>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">Continue de onde parou e acompanhe seu progresso.</p>
         </div>
-        <Link href="/student/settings" className="w-full sm:w-auto">
-          <Button variant="outline" className="w-full sm:w-auto border-zinc-700 text-zinc-300 hover:text-white">
-            Configurações
-          </Button>
-        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {courses.map((course) => (
           <Link key={course.id} href={`/student/courses/${course.id}`} className="block">
-            <Card className="bg-zinc-900 border-zinc-800 hover:border-indigo-500/50 transition-all shadow-lg group cursor-pointer h-full">
+            <Card className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/50 transition-all shadow-lg group cursor-pointer h-full">
               <CardHeader>
-                <CardTitle className="text-xl text-zinc-100 group-hover:text-indigo-400 transition-colors">
+                <CardTitle className="text-xl text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors">
                   {course.title}
                 </CardTitle>
-                <CardDescription className="text-zinc-400 line-clamp-2">
+                <CardDescription className="text-zinc-600 dark:text-zinc-400 line-clamp-2">
                   {course.description || "Nenhuma descrição informada."}
                 </CardDescription>
               </CardHeader>
@@ -82,12 +77,12 @@ export default function StudentDashboard() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-zinc-400">Progresso</span>
-                      <span className="text-indigo-400 font-medium">{course.progressPercentage || 0}%</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Progresso</span>
+                      <span className="text-indigo-600 dark:text-indigo-400 font-medium">{course.progressPercentage || 0}%</span>
                     </div>
-                    <Progress value={course.progressPercentage || 0} className="h-2 bg-zinc-800 [&>div]:bg-indigo-500" />
+                    <Progress value={course.progressPercentage || 0} className="h-2 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-indigo-500" />
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-zinc-500 pt-4 border-t border-zinc-800">
+                  <div className="flex items-center gap-4 text-sm text-zinc-500 pt-4 border-t border-zinc-200 dark:border-zinc-800">
                     <div className="flex items-center gap-1">
                       <BookOpen className="w-4 h-4" />
                       <span>{course.modules.length} Módulos</span>

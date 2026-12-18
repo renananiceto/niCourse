@@ -33,7 +33,7 @@ export function BrandLogo({
         <div className="flex items-center gap-1.5">
           <span className={`${textClass} font-extrabold tracking-tight whitespace-nowrap`}>
             <span className="text-blue-500">ni</span>
-            <span className="text-white">Course</span>
+            <span className="text-zinc-900 dark:text-white">Course</span>
           </span>
           {badge && (
             <span className="rounded-md bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
