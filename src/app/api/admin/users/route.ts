@@ -46,6 +46,7 @@ export async function GET(req: Request) {
 
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import { sendWelcomeEmail } from "@/lib/email";
 
 function generateSecurePassword(length = 10): string {
   const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -140,7 +141,18 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json({ ...user, generatedPassword: rawPassword });
+    const emailResult = await sendWelcomeEmail({
+      to: user.email,
+      name: user.name,
+      password: rawPassword,
+      planExpiresAt: user.planExpiresAt,
+    });
+
+    return NextResponse.json({
+      ...user,
+      generatedPassword: rawPassword,
+      emailSent: emailResult.sent,
+    });
   } catch (error) {
     console.error("[ADMIN_USERS_POST]", error);
     return new NextResponse("Internal Error", { status: 500 });

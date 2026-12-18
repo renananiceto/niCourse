@@ -32,9 +32,10 @@ model User {
   email           String    @unique
   password        String?
   role            Role      @default(STUDENT)
-  status          Status    @default(ACTIVE)
-  planExpiresAt   DateTime?
-  companyId       String?
+  status               Status    @default(ACTIVE)
+  planExpiresAt        DateTime?
+  expirationNotifiedAt DateTime?
+  companyId            String?
   company         Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

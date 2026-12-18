@@ -47,7 +47,12 @@ export default function NewUserPage() {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [createdUser, setCreatedUser] = useState<{name: string, email: string, generatedPassword: string} | null>(null);
+  const [createdUser, setCreatedUser] = useState<{
+    name: string;
+    email: string;
+    generatedPassword: string;
+    emailSent?: boolean;
+  } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +138,11 @@ export default function NewUserPage() {
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-6 text-center space-y-4">
               <CheckCircle className="h-12 w-12 text-emerald-500 mx-auto" />
               <h3 className="text-xl font-bold text-zinc-100">Aluno Cadastrado com Sucesso!</h3>
+              <p className="text-sm text-zinc-300">
+                {createdUser.emailSent
+                  ? `E-mail de boas-vindas com a senha provisória enviado para ${createdUser.email}.`
+                  : "Atenção: o e-mail automático não foi enviado (verifique SMTP_PASS na Vercel). Copie as credenciais abaixo para enviar manualmente."}
+              </p>
               
               <div className="bg-zinc-950 p-4 rounded-lg border border-zinc-800 text-left space-y-2 mt-4 inline-block mx-auto min-w-[300px]">
                 <p className="text-sm text-zinc-400">Email de acesso:</p>

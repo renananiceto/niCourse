@@ -43,7 +43,10 @@ export async function PATCH(
 
     const updatedUser = await db.user.update({
       where: { id },
-      data: { planExpiresAt },
+      data: {
+        planExpiresAt,
+        expirationNotifiedAt: null,
+      },
       select: {
         id: true,
         name: true,
