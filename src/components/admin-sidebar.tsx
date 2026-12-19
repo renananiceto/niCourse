@@ -48,7 +48,7 @@ export function AdminSidebar({ userName }: { userName: string }) {
   return (
     <>
       {/* Mobile Top Bar */}
-      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-zinc-800 bg-zinc-950/90 backdrop-blur px-4">
+      <header className="md:hidden print:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-zinc-800 bg-zinc-950/90 backdrop-blur px-4">
         <Link href="/admin" className="shrink-0">
           <BrandLogo size="sm" badge="Admin" />
         </Link>
@@ -80,7 +80,7 @@ export function AdminSidebar({ userName }: { userName: string }) {
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 border-r border-zinc-800 bg-zinc-950 flex-col h-screen sticky top-0">
+      <aside className="hidden md:flex print:hidden w-64 shrink-0 border-r border-zinc-800 bg-zinc-950 flex-col h-screen sticky top-0">
         <div className="p-6 border-b border-zinc-800 flex items-center">
           <Link href="/admin">
             <BrandLogo size="sm" badge="Admin" />

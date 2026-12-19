@@ -587,9 +587,10 @@ export default async function AdminDashboard() {
               </p>
             ) : (
               companies.map((company) => (
-                <div
+                <Link
                   key={company.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950/60 px-3.5 py-2.5"
+                  href={`/admin/companies/${company.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950/60 hover:border-indigo-500/40 hover:bg-zinc-900/80 px-3.5 py-2.5 transition-colors"
                 >
                   <span className="text-sm font-medium text-zinc-200 truncate">
                     {company.name}
@@ -599,7 +600,7 @@ export default async function AdminDashboard() {
                     <span className="text-zinc-600">•</span>
                     <span>{company._count.courses} curso(s)</span>
                   </div>
-                </div>
+                </Link>
               ))
             )}
 
