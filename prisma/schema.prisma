@@ -36,8 +36,11 @@ model User {
   planExpiresAt        DateTime?
   expirationNotifiedAt DateTime?
   companyId            String?
-  company         Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
-  createdAt       DateTime  @default(now())
+  company              Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  lastWatchedLessonId  String?
+  lastWatchedLesson    Lesson?   @relation("LastWatchedLesson", fields: [lastWatchedLessonId], references: [id], onDelete: SetNull)
+  lastWatchedAt        DateTime?
+  createdAt            DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   lessonProgress      LessonProgress[]
@@ -92,6 +95,7 @@ model Lesson {
   module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress    LessonProgress[]
   quiz        Quiz?
+  watchedBy   User[]           @relation("LastWatchedLesson")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

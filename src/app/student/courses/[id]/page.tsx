@@ -27,9 +27,16 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
     fetchCourseData();
   }, [id]);
 
-  // When changing active lesson, always hide quiz overlay
+  // When changing active lesson, always hide quiz overlay and record as last watched
   useEffect(() => {
     setShowQuizOverlay(false);
+    if (activeLesson?.id) {
+      fetch("/api/student/last-watched", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lessonId: activeLesson.id }),
+      }).catch(() => {});
+    }
   }, [activeLesson]);
 
   const fetchCourseData = async () => {
@@ -41,11 +48,39 @@ export default function StudentCoursePlayer({ params }: { params: Promise<{ id: 
         setProgress(data.progress);
         setQuizAttempts(data.quizAttempts || []);
         
-        // Find first lesson to play if none selected
-        if (data.course.modules?.length > 0 && data.course.modules[0].lessons?.length > 0) {
-          setActiveLesson(data.course.modules[0].lessons[0]);
-          // Expand first module
-          setExpandedModules({ [data.course.modules[0].id]: true });
+        // Pick requested lessonId from query param if present, otherwise first lesson
+        const requestedLessonId =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("lessonId")
+            : null;
+
+        let initialLesson: any = null;
+        let initialModuleId: string | null = null;
+
+        if (requestedLessonId && data.course.modules?.length > 0) {
+          for (const mod of data.course.modules) {
+            const match = mod.lessons?.find((l: any) => l.id === requestedLessonId);
+            if (match) {
+              initialLesson = match;
+              initialModuleId = mod.id;
+              break;
+            }
+          }
+        }
+
+        if (!initialLesson && data.course.modules?.length > 0) {
+          for (const mod of data.course.modules) {
+            if (mod.lessons?.length > 0) {
+              initialLesson = mod.lessons[0];
+              initialModuleId = mod.id;
+              break;
+            }
+          }
+        }
+
+        if (initialLesson && initialModuleId) {
+          setActiveLesson(initialLesson);
+          setExpandedModules({ [initialModuleId]: true });
         }
       }
     } catch (error) {

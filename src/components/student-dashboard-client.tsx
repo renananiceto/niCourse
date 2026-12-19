@@ -297,7 +297,7 @@ export function StudentDashboardClient({ data }: { data: StudentDashboardData })
             {/* Continue Watching Card */}
             {data.continueLesson ? (
               <Link
-                href={`/student/courses/${data.continueLesson.courseId}`}
+                href={`/student/courses/${data.continueLesson.courseId}?lessonId=${data.continueLesson.lessonId}`}
                 className="group relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-[#222c4a] bg-[#0f172a] min-h-[210px] flex flex-col justify-between p-5 shadow-lg"
               >
                 {continueThumb && (
