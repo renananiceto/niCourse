@@ -1,111 +1,173 @@
-"use client";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { getStudentCourseFilter } from "@/lib/auth-guards";
+import {
+  StudentDashboardClient,
+  type ContinueLesson,
+  type DashboardCourse,
+  type QuizChartPoint,
+} from "@/components/student-dashboard-client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { PlayCircle, CheckCircle, BookOpen } from "lucide-react";
+export const dynamic = "force-dynamic";
 
-type CourseData = {
-  id: string;
-  title: string;
-  description: string;
-  progressPercentage?: number;
-  modules: Array<{
-    id: string;
-    title: string;
-    lessons: Array<{
-      id: string;
-      title: string;
-      duration: number;
-    }>;
-  }>;
-};
-
-export default function StudentDashboard() {
-  const [courses, setCourses] = useState<CourseData[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchCourses = async () => {
-      try {
-        const res = await fetch("/api/student/courses");
-        if (res.ok) {
-          const data = await res.json();
-          setCourses(data);
-        }
-      } catch (error) {
-        console.error("Failed to load courses", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCourses();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex-1 p-8 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
-      </div>
-    );
+export default async function StudentDashboard() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/login");
   }
 
+  const dbUser = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      status: true,
+      planExpiresAt: true,
+      companyId: true,
+    },
+  });
+
+  if (!dbUser) {
+    redirect("/login");
+  }
+
+  if (dbUser.status === "BLOCKED") {
+    redirect("/blocked");
+  }
+
+  const courseFilter = getStudentCourseFilter({
+    id: dbUser.id,
+    companyId: dbUser.companyId,
+  });
+
+  const [courses, progressRows, quizAttempts] = await Promise.all([
+    db.course.findMany({
+      where: courseFilter,
+      orderBy: { createdAt: "desc" },
+      include: {
+        modules: {
+          orderBy: { order: "asc" },
+          include: {
+            lessons: {
+              orderBy: { order: "asc" },
+              select: {
+                id: true,
+                title: true,
+                youtubeUrl: true,
+                duration: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+    db.lessonProgress.findMany({
+      where: { userId: dbUser.id, completed: true },
+      select: { lessonId: true },
+    }),
+    db.quizAttempt.findMany({
+      where: { userId: dbUser.id },
+      orderBy: { createdAt: "asc" },
+      select: {
+        score: true,
+        passed: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const completedLessonIds = new Set(progressRows.map((p) => p.lessonId));
+
+  let totalLessons = 0;
+  let completedInAssignedCourses = 0;
+  let continueLesson: ContinueLesson | null = null;
+  let firstAvailableLesson: ContinueLesson | null = null;
+
+  const dashboardCourses: DashboardCourse[] = courses.map((course) => {
+    let cTotal = 0;
+    let cCompleted = 0;
+
+    for (const mod of course.modules) {
+      for (const lesson of mod.lessons) {
+        cTotal++;
+        totalLessons++;
+        const isDone = completedLessonIds.has(lesson.id);
+        if (isDone) {
+          cCompleted++;
+          completedInAssignedCourses++;
+        } else if (!continueLesson) {
+          continueLesson = {
+            courseId: course.id,
+            courseTitle: course.title,
+            lessonId: lesson.id,
+            lessonTitle: lesson.title,
+            youtubeUrl: lesson.youtubeUrl,
+            duration: lesson.duration,
+          };
+        }
+        if (!firstAvailableLesson) {
+          firstAvailableLesson = {
+            courseId: course.id,
+            courseTitle: course.title,
+            lessonId: lesson.id,
+            lessonTitle: lesson.title,
+            youtubeUrl: lesson.youtubeUrl,
+            duration: lesson.duration,
+          };
+        }
+      }
+    }
+
+    return {
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      modulesCount: course.modules.length,
+      lessonsCount: cTotal,
+      completedLessonsCount: cCompleted,
+      progressPercentage: cTotal === 0 ? 0 : Math.round((cCompleted / cTotal) * 100),
+    };
+  });
+
+  const passedQuizzes = quizAttempts.filter((a) => a.passed).length;
+  const totalQuizAttempts = quizAttempts.length;
+  const averageScore =
+    totalQuizAttempts > 0
+      ? quizAttempts.reduce((sum, a) => sum + a.score, 0) / totalQuizAttempts
+      : 0;
+
+  const points = progressRows.length * 25 + passedQuizzes * 100;
+  const level = Math.floor(points / 150) + 1;
+  const pointsInLevel = points % 150;
+  const levelProgress = Math.round((pointsInLevel / 150) * 100);
+  const pointsToNextLevel = 150 - pointsInLevel;
+
+  const quizHistory: QuizChartPoint[] = quizAttempts.slice(-10).map((a) => ({
+    label: a.createdAt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+    score: a.score,
+    passed: a.passed,
+  }));
+
   return (
-    <div className="container mx-auto px-4 py-6 sm:py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mb-1 sm:mb-2">Seus Cursos</h1>
-          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">Continue de onde parou e acompanhe seu progresso.</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {courses.map((course) => (
-          <Link key={course.id} href={`/student/courses/${course.id}`} className="block">
-            <Card className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/50 transition-all shadow-lg group cursor-pointer h-full">
-              <CardHeader>
-                <CardTitle className="text-xl text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors">
-                  {course.title}
-                </CardTitle>
-                <CardDescription className="text-zinc-600 dark:text-zinc-400 line-clamp-2">
-                  {course.description || "Nenhuma descrição informada."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-zinc-500 dark:text-zinc-400">Progresso</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-medium">{course.progressPercentage || 0}%</span>
-                    </div>
-                    <Progress value={course.progressPercentage || 0} className="h-2 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-indigo-500" />
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-zinc-500 pt-4 border-t border-zinc-200 dark:border-zinc-800">
-                    <div className="flex items-center gap-1">
-                      <BookOpen className="w-4 h-4" />
-                      <span>{course.modules.length} Módulos</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <PlayCircle className="w-4 h-4" />
-                      <span>
-                        {course.modules.reduce((acc, mod) => acc + mod.lessons.length, 0)} Aulas
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-
-        {courses.length === 0 && (
-          <div className="col-span-full py-12 text-center text-zinc-500">
-            Nenhum curso disponível no momento.
-          </div>
-        )}
-      </div>
-    </div>
+    <StudentDashboardClient
+      data={{
+        userId: dbUser.id,
+        userName: dbUser.name,
+        points,
+        level,
+        levelProgress,
+        pointsToNextLevel,
+        completedLessons: completedInAssignedCourses,
+        totalLessons,
+        passedQuizzes,
+        totalQuizAttempts,
+        averageScore,
+        courses: dashboardCourses,
+        continueLesson: continueLesson || firstAvailableLesson,
+        quizHistory,
+      }}
+    />
   );
 }
