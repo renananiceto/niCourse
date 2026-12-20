@@ -128,3 +128,37 @@
     @apply font-sans;
   }
 }
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@page report-landscape {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+.print-landscape {
+  page: report-landscape;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

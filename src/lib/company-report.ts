@@ -223,11 +223,10 @@ export async function getCompanyReportData(
       };
     });
 
-    // Quiz metrics scoped to company courses (if company has courses assigned; otherwise all attempts)
-    const relevantAttempts =
-      allAssignedQuizIds.size > 0
-        ? student.quizAttempts.filter((a) => allAssignedQuizIds.has(a.quizId))
-        : student.quizAttempts;
+    // Quiz metrics strictly scoped to company courses so counts never contradict
+    const relevantAttempts = student.quizAttempts.filter((a) =>
+      allAssignedQuizIds.has(a.quizId)
+    );
 
     const taken = relevantAttempts.length;
     const passed = relevantAttempts.filter((a) => a.passed).length;

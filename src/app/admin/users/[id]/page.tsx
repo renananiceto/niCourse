@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2, Check, KeyRound, Copy, X } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle, GraduationCap, Clock, Building2, Check, KeyRound, Copy, X, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -288,6 +288,13 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ id:
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href={`/admin/users/${id}/report`}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs sm:text-sm font-medium text-white transition-colors"
+            >
+              <FileText className="h-4 w-4" />
+              Baixar Histórico (PDF)
+            </Link>
             <button
               type="button"
               onClick={handleResetStudentPassword}
